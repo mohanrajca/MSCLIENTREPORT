@@ -1,0 +1,2418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MS Associates — Compliance Tracker</title>
+<style>
+:root { --navy: #0f2a4a; --gold: #c9a227; --bg: #f6f7fa; --line: #dde1e8; --red: #c0392b; --green: #2e7d4f; --amber: #d98e04; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: #1d2733; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; background: var(--navy); color: #fff; padding: 10px 20px; }
+header strong { color: var(--gold); }
+header nav { display: flex; gap: 6px; flex: 1; }
+header .who { font-size: 13px; }
+header button { background: transparent; color: #fff; border: 1px solid #ffffff55; }
+header nav button.active { background: var(--gold); color: var(--navy); border-color: var(--gold); }
+main { padding: 20px; max-width: 1200px; margin: 0 auto; overflow-x: auto; }
+button { font: inherit; padding: 5px 11px; border: 1px solid var(--line); background: #fff; border-radius: 6px; cursor: pointer; }
+button:hover { border-color: var(--navy); }
+button.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+button.danger { color: var(--red); border-color: var(--red); }
+button.active { background: var(--navy); color: #fff; }
+input, select, textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; width: 100%; background: #fff; }
+input[type=checkbox] { width: auto; }
+table { border-collapse: collapse; width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+th { background: #eef1f6; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+tr.overdue td:nth-child(4) { color: var(--red); font-weight: 600; }
+tr.unconfirmed td { background: #fff8dc; }
+.flag { color: var(--red); }
+.row-actions { white-space: nowrap; }
+.row-actions button { margin-right: 4px; padding: 3px 8px; font-size: 12px; }
+.bar { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+.bar input[type=search] { max-width: 280px; }
+.hint { color: #5b6675; margin: 4px 0 12px; }
+.empty { color: #5b6675; padding: 20px 0; }
+select.status { width: auto; font-weight: 600; }
+.s-yet-to-start { color: #5b6675; } .s-under-process { color: var(--amber); } .s-completed { color: var(--green); } .s-not-applicable { color: #9aa3af; }
+table.grid td { text-align: center; } table.grid td:first-child, table.grid th:first-child { text-align: left; }
+button.cell { width: 100%; font-weight: 600; background: #eef1f6; }
+button.cell.s-under-process { background: #fdf0d2; border-color: var(--amber); }
+button.cell.s-completed { background: #dcf2e4; border-color: var(--green); }
+button.cell.s-not-applicable { background: repeating-linear-gradient(45deg, #f1f1f1, #f1f1f1 4px, #e4e4e4 4px, #e4e4e4 8px); }
+td.none { color: #b5bcc7; }
+label.inline { display: inline-flex; align-items: center; gap: 8px; }
+label.inline input { width: auto; }
+.login { max-width: 320px; margin: 12vh auto; background: #fff; padding: 28px; border-radius: 12px; border: 1px solid var(--line); display: grid; gap: 12px; }
+.login h2 { margin: 0; color: var(--navy); } .login p { margin: 0; color: var(--gold); font-weight: 600; }
+.overlay { position: fixed; inset: 0; background: #0008; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+.modal { background: #fff; border-radius: 12px; padding: 20px; width: min(520px, 100%); max-height: 90vh; overflow: auto; }
+.modal h3 { margin-top: 0; color: var(--navy); }
+.modal .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.form { display: grid; gap: 10px; } .form.wide { grid-template-columns: 1fr 1fr; } .form.wide .group, .form.wide label:nth-child(5) { grid-column: 1 / -1; }
+.form label { display: grid; gap: 3px; } .form label span { font-size: 12px; color: #5b6675; }
+label.check { display: flex; gap: 8px; align-items: center; } label.check span { font-size: 13px; color: inherit; }
+.switches { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+#toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; max-width: 90vw; }
+#toast.show { opacity: 1; } #toast.error { background: var(--red); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 12px 0 18px; }
+.tile { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; box-shadow: 0 3px 0 #dde1e8, 0 6px 10px #0f2a4a14; }
+.tile .tv { font-size: 24px; font-weight: 700; color: var(--navy); } .tile .tl { color: #5b6675; font-size: 12px; }
+.tile.good .tv { color: var(--green); } .tile.bad .tv { color: var(--red); } .tile.warn .tv { color: var(--amber); }
+.grid3d { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+.card3d { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: 0 4px 0 #dde1e8, 0 10px 18px #0f2a4a1a; min-width: 0; }
+.card3d h3 { margin: 0 0 6px; color: var(--navy); font-size: 14px; } .card3d .cw { overflow-x: auto; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; margin-top: 6px; } .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status"></div>
+<script>
+window.APP_CONFIG = { API_URL: '', DEFAULT_MODE: 'local' };
+</script>
+<script>
+// GENERATED by scripts/build-gs.js from src/core/*.js. Do not edit by hand.
+
+// ---- pan.js ----
+// PAN helpers. Works in Node, browser and Google Apps Script (V8).
+
+function normalizePan(raw) {
+  return String(raw == null ? '' : raw).replace(/\s+/g, '').toUpperCase();
+}
+
+function isValidPan(pan) {
+  return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan);
+}
+
+const PAN_ENTITY = { P: 'INDIVIDUAL', H: 'HUF', F: 'FIRM', C: 'COMPANY', A: 'AOP', B: 'BOI', T: 'TRUST' };
+
+function entityFromPan(pan) {
+  if (!isValidPan(pan)) return null;
+  return PAN_ENTITY[pan.charAt(3)] || null;
+}
+
+const RULE_SET = {
+  INDIVIDUAL: 'INDIVIDUAL', HUF: 'INDIVIDUAL',
+  FIRM: 'FIRM', LLP: 'FIRM', AOP: 'FIRM', BOI: 'FIRM', TRUST: 'FIRM',
+  COMPANY: 'COMPANY',
+};
+
+function ruleSetFor(entityType) {
+  return RULE_SET[entityType] || null;
+}
+
+const PAN_EXPORTS = { normalizePan, isValidPan, entityFromPan, ruleSetFor };
+if (typeof module !== 'undefined') module.exports = PAN_EXPORTS;
+else globalThis.MSC = Object.assign(globalThis.MSC || {}, PAN_EXPORTS);
+
+// ---- rules.js ----
+// Compliance rules and applicability.
+//
+// Rule = { id, name, sets, entityOnly?, switch, unlessSwitch?, frequency, due }
+//   sets         rule sets the rule belongs to: 'INDIVIDUAL' | 'FIRM' | 'COMPANY'
+//   entityOnly   optional list of exact entity types (e.g. ['LLP'])
+//   switch       client switch that must be true, or null (always applies)
+//   unlessSwitch client switch (or list of switches) that must all be false (optional)
+//   frequency    'monthly' | 'quarterly' | 'annual' | 'instalment'
+//   due          DueSpec:
+//     { type: 'monthly', day, monthsAfter }
+//         one filing per calendar month M; due on `day` of month M + monthsAfter.
+//     { type: 'dates', items: [{ label, month, day, yearOffset, periodStart? }] }
+//         yearOffset is relative to the FY's starting calendar year (FY 2026-27 -> 2026).
+//         periodStart { month, yearOffset } marks where the filing period begins and
+//         periodMonths (on the spec, default 3) how long it lasts (quarterly/half-yearly rows).
+//         Period key = '<fy>:<label>'.
+//
+// All dates are fixed statutory defaults; the Rules tab can override them.
+
+const RULES_PAN = typeof require !== 'undefined' ? require('./pan.js') : { ruleSetFor: ruleSetFor };
+
+const RULES_ALL = ['INDIVIDUAL', 'FIRM', 'COMPANY'];
+const RULES_FIRM_UP = ['FIRM', 'COMPANY'];
+
+function rulesMonthly(id, name, sets, sw, day, extra) {
+  return Object.assign({ id, name, sets, switch: sw, frequency: 'monthly', due: { type: 'monthly', day, monthsAfter: 1 } }, extra || {});
+}
+
+// periodMonths = length of each period in `items` that has a periodStart (default 3 = quarterly).
+function rulesDates(id, name, sets, sw, frequency, items, extra) {
+  const rest = Object.assign({}, extra || {});
+  const periodMonths = rest.periodMonths || 3;
+  delete rest.periodMonths;
+  return Object.assign({ id, name, sets, switch: sw, frequency, due: { type: 'dates', items, periodMonths } }, rest);
+}
+
+function rulesAnnual(id, name, sets, sw, month, day, yearOffset, extra) {
+  return rulesDates(id, name, sets, sw, 'annual', [{ label: 'FY', month, day, yearOffset }], extra);
+}
+
+// Quarterly items due on `day` of the month after each quarter end (Q1 Apr-Jun ... Q4 Jan-Mar).
+function rulesQuarterAfter(day) {
+  return [
+    { label: 'Q1', month: 7, day, yearOffset: 0, periodStart: { month: 4, yearOffset: 0 } },
+    { label: 'Q2', month: 10, day, yearOffset: 0, periodStart: { month: 7, yearOffset: 0 } },
+    { label: 'Q3', month: 1, day, yearOffset: 1, periodStart: { month: 10, yearOffset: 0 } },
+    { label: 'Q4', month: 4, day, yearOffset: 1, periodStart: { month: 1, yearOffset: 1 } },
+  ];
+}
+
+const DEFAULT_RULES = [
+  rulesMonthly('GSTR1', 'GSTR-1', RULES_ALL, 'gstRegistered', 11, { unlessSwitch: ['qrmp', 'composition'] }),
+  rulesMonthly('GSTR3B', 'GSTR-3B', RULES_ALL, 'gstRegistered', 20, { unlessSwitch: ['qrmp', 'composition'] }),
+  rulesAnnual('ITR_IND', 'Income Tax Return', ['INDIVIDUAL', 'FIRM'], null, 7, 31, 1, { unlessSwitch: 'taxAuditApplicable' }),
+  rulesAnnual('ITR_AUDIT', 'Income Tax Return (audit case)', ['INDIVIDUAL', 'FIRM'], 'taxAuditApplicable', 10, 31, 1),
+  rulesAnnual('ITR_COMPANY', 'Income Tax Return (company)', ['COMPANY'], null, 10, 31, 1),
+  rulesDates('ADV_TAX', 'Advance Tax', RULES_ALL, null, 'instalment', [
+    { label: 'I1', month: 6, day: 15, yearOffset: 0 },
+    { label: 'I2', month: 9, day: 15, yearOffset: 0 },
+    { label: 'I3', month: 12, day: 15, yearOffset: 0 },
+    { label: 'I4', month: 3, day: 15, yearOffset: 1 },
+  ]),
+  rulesDates('TDS_RETURN', 'TDS Return', RULES_ALL, 'tdsApplicable', 'quarterly', [
+    { label: 'Q1', month: 7, day: 31, yearOffset: 0, periodStart: { month: 4, yearOffset: 0 } },
+    { label: 'Q2', month: 10, day: 31, yearOffset: 0, periodStart: { month: 7, yearOffset: 0 } },
+    { label: 'Q3', month: 1, day: 31, yearOffset: 1, periodStart: { month: 10, yearOffset: 0 } },
+    { label: 'Q4', month: 5, day: 31, yearOffset: 1, periodStart: { month: 1, yearOffset: 1 } },
+  ]),
+  rulesMonthly('PF', 'PF', RULES_FIRM_UP, 'pfEsiApplicable', 15),
+  rulesMonthly('ESI', 'ESI', RULES_FIRM_UP, 'pfEsiApplicable', 15),
+  rulesAnnual('TAX_AUDIT', 'Tax Audit', RULES_ALL, 'taxAuditApplicable', 9, 30, 1),
+  rulesAnnual('FORM_11', 'LLP Form 11', ['FIRM'], null, 5, 30, 1, { entityOnly: ['LLP'] }),
+  rulesAnnual('FORM_8', 'LLP Form 8', ['FIRM'], null, 10, 30, 1, { entityOnly: ['LLP'] }),
+  rulesAnnual('AOC4', 'AOC-4', ['COMPANY'], null, 10, 30, 1),
+  rulesAnnual('MGT7', 'MGT-7', ['COMPANY'], null, 11, 29, 1),
+  rulesAnnual('DIR3', 'DIR-3 KYC', ['COMPANY'], null, 9, 30, 1),
+  rulesMonthly('TDS_PAYMENT', 'TDS Payment', RULES_ALL, 'tdsPayment', 7),
+  rulesDates('PROF_TAX', 'Professional Tax', RULES_ALL, 'professionalTaxApplicable', 'quarterly', [
+    { label: 'H1', month: 9, day: 30, yearOffset: 0, periodStart: { month: 4, yearOffset: 0 } },
+    { label: 'H2', month: 3, day: 31, yearOffset: 1, periodStart: { month: 10, yearOffset: 0 } },
+  ], { periodMonths: 6 }),
+  // Optional compliances (off by default; dates are the builder's calls from statute, editable in Rules).
+  rulesAnnual('GSTR9', 'GSTR-9 / 9C', RULES_ALL, 'gstr9', 12, 31, 1),
+  rulesDates('CMP08', 'CMP-08 (composition)', RULES_ALL, 'composition', 'quarterly', rulesQuarterAfter(18)),
+  rulesAnnual('GSTR4', 'GSTR-4 (composition)', RULES_ALL, 'composition', 4, 30, 1),
+  rulesDates('QRMP_GSTR1', 'GSTR-1 (QRMP quarterly)', RULES_ALL, 'qrmp', 'quarterly', rulesQuarterAfter(13)),
+  rulesDates('QRMP_GSTR3B', 'GSTR-3B (QRMP quarterly)', RULES_ALL, 'qrmp', 'quarterly', rulesQuarterAfter(22)),
+  rulesAnnual('ADT1', 'ADT-1', ['COMPANY'], 'adt1', 10, 15, 1),
+  rulesAnnual('DPT3', 'DPT-3', ['COMPANY'], 'dpt3', 6, 30, 1),
+];
+
+function applicableRules(client, rules) {
+  const set = RULES_PAN.ruleSetFor(client.entityType);
+  if (!set) return [];
+  const sw = client.switches || {};
+  return rules.filter((r) => {
+    if (r.sets.indexOf(set) < 0) return false;
+    if (r.entityOnly && r.entityOnly.indexOf(client.entityType) < 0) return false;
+    if (r.switch && !sw[r.switch]) return false;
+    const unless = [].concat(r.unlessSwitch || []);
+    if (unless.some((k) => sw[k])) return false;
+    return true;
+  });
+}
+
+const RULES_EXPORTS = { DEFAULT_RULES, applicableRules };
+if (typeof module !== 'undefined') module.exports = RULES_EXPORTS;
+else globalThis.MSC = Object.assign(globalThis.MSC || {}, RULES_EXPORTS);
+
+// ---- filings.js ----
+// Filing generation and applicability reconciliation.
+// Filing = { id, pan, ruleId, period, fy, dueDate, status, filingDate, arn, docsReceived[], remarks }
+// id = pan + '|' + ruleId + '|' + period. Monthly period = 'YYYY-MM'; other periods = '<fy>:<label>'.
+
+const FIL_RULES = typeof require !== 'undefined' ? require('./rules.js') : { applicableRules: applicableRules };
+
+function filPad(n) { return (n < 10 ? '0' : '') + n; }
+
+function filDate(y, m, d) { return y + '-' + filPad(m) + '-' + filPad(d); }
+
+function fyLabelFor(date) {
+  const y = Number(date.slice(0, 4));
+  const m = Number(date.slice(5, 7));
+  const start = m >= 4 ? y : y - 1;
+  return start + '-' + filPad((start + 1) % 100);
+}
+
+// The current and previous financial year: last year's annual filings and March returns fall due
+// in the new year, so both must be on screen.
+function fysToLoad(today) {
+  const cur = fyLabelFor(today);
+  const start = Number(cur.slice(0, 4));
+  return [cur, (start - 1) + '-' + filPad(start % 100)];
+}
+
+function filAddMonths(ym, n) {
+  const t = Number(ym.slice(0, 4)) * 12 + (Number(ym.slice(5, 7)) - 1) + n;
+  return Math.floor(t / 12) + '-' + filPad((t % 12) + 1);
+}
+
+function filNewRow(client, rule, period, fy, dueDate) {
+  return {
+    id: client.pan + '|' + rule.id + '|' + period,
+    pan: client.pan, ruleId: rule.id, period: period, fy: fy, dueDate: dueDate,
+    status: 'Yet to start', filingDate: '', arn: '', docsReceived: [], remarks: '',
+  };
+}
+
+// All candidate rows for one rule in a FY, before the start-month filter.
+function filCandidates(client, rule, fy) {
+  const startYear = Number(fy.slice(0, 4));
+  const out = [];
+  if (rule.due.type === 'monthly') {
+    for (let i = 0; i < 12; i++) {
+      const m = ((3 + i) % 12) + 1;
+      const y = m >= 4 ? startYear : startYear + 1;
+      const dm = m + rule.due.monthsAfter;
+      const dy = y + Math.floor((dm - 1) / 12);
+      const dueMonth = ((dm - 1) % 12) + 1;
+      const period = y + '-' + filPad(m);
+      out.push({ row: filNewRow(client, rule, period, fy, filDate(dy, dueMonth, rule.due.day)), periodEnd: period, byPeriod: true });
+    }
+  } else {
+    for (const it of rule.due.items) {
+      const dueDate = filDate(startYear + it.yearOffset, it.month, it.day);
+      const period = fy + ':' + it.label;
+      const periodStart = it.periodStart ? (startYear + it.periodStart.yearOffset) + '-' + filPad(it.periodStart.month) : null;
+      const periodEnd = periodStart ? filAddMonths(periodStart, (rule.due.periodMonths || 3) - 1) : null;
+      out.push({ row: filNewRow(client, rule, period, fy, dueDate), periodEnd: periodEnd, byPeriod: !!it.periodStart });
+    }
+  }
+  return out;
+}
+
+function generateFilings(client, rules, fy, existing) {
+  const have = new Set((existing || []).map((r) => r.id));
+  const startFirstDay = client.startMonth + '-01';
+  const out = [];
+  for (const rule of FIL_RULES.applicableRules(client, rules)) {
+    for (const c of filCandidates(client, rule, fy)) {
+      const keep = c.byPeriod ? c.periodEnd >= client.startMonth : c.row.dueDate >= startFirstDay;
+      if (keep && !have.has(c.row.id)) out.push(c.row);
+    }
+  }
+  return out;
+}
+
+// Called when a client's entity type or switches change. Never regenerates existing rows or edited dates.
+// markNotApplicable: ids of open rows whose rule no longer applies (Completed rows are kept).
+// add: new rows for newly applicable rules, from the month of `today` onward.
+// reactivate: ids of 'Not applicable' rows that apply again, from the month of `today` onward.
+// `fy` defaults to the financial year of `today`; pass another to reconcile that year's tab.
+function reconcileSwitches(client, rules, existing, today, fy) {
+  const applicable = new Set(FIL_RULES.applicableRules(client, rules).map((r) => r.id));
+  const markNotApplicable = existing
+    .filter((r) => !applicable.has(r.ruleId) && r.status !== 'Completed' && r.status !== 'Not applicable')
+    .map((r) => r.id);
+  const month = today.slice(0, 7);
+  const from = month > client.startMonth ? month : client.startMonth;
+  const fresh = generateFilings(Object.assign({}, client, { startMonth: from }), rules, fy || fyLabelFor(today), []);
+  const byId = new Map(existing.map((r) => [r.id, r]));
+  const add = fresh.filter((r) => !byId.has(r.id));
+  const reactivate = fresh.filter((r) => byId.has(r.id) && byId.get(r.id).status === 'Not applicable').map((r) => r.id);
+  return { markNotApplicable, add, reactivate };
+}
+
+const FIL_EXPORTS = { fyLabelFor, fysToLoad, generateFilings, reconcileSwitches };
+if (typeof module !== 'undefined') module.exports = FIL_EXPORTS;
+else globalThis.MSC = Object.assign(globalThis.MSC || {}, FIL_EXPORTS);
+
+// ---- messages.js ----
+// Document checklists and message builders (email + WhatsApp text).
+
+const SIGNATURE = 'S. Mohanraj, ACS — MS Associates, Practising Company Secretaries, Coimbatore | 9894071765';
+
+const MSG_GST = [
+  'Sales register or invoices', 'Purchase register or invoices', 'Credit and debit notes',
+  'Bank statement', 'E-way bill and RCM details (if applicable)',
+];
+const MSG_AUDIT = [
+  'Trial balance and ledgers', 'Bank and loan statements', 'Fixed asset and depreciation details',
+  'Stock statement', 'TDS and GST reconciliations',
+];
+const MSG_LLP = ['Financial statements and partner details', 'Contribution and solvency details'];
+
+// Keyed by rule id. TDS_PAYMENT and PROF_TAX intentionally have none.
+const DEFAULT_CHECKLISTS = {
+  GSTR1: MSG_GST, GSTR3B: MSG_GST, QRMP_GSTR1: MSG_GST, QRMP_GSTR3B: MSG_GST,
+  ITR_IND: [
+    'Form 16 or salary details', 'Bank statements and interest certificates', 'Form 26AS and AIS check',
+    'Investment proofs (80C, 80D)', 'Capital gains statement', 'Rent or house property details',
+  ],
+  ADV_TAX: ['Estimated income for the year', 'Previous instalment challans'],
+  TDS_RETURN: ['Deduction register or ledger', 'Challans paid', 'PAN and details of deductees'],
+  PF: ['Attendance and salary sheet', 'Joiners and leavers list', 'Wage changes'],
+  ESI: ['Attendance and salary sheet', 'Joiners and leavers list', 'Wage changes'],
+  TAX_AUDIT: MSG_AUDIT, ITR_AUDIT: MSG_AUDIT, ITR_COMPANY: MSG_AUDIT,
+  AOC4: ['Audited financial statements', 'Board and AGM details, shareholder list', 'Director details, auditor details'],
+  MGT7: ['Audited financial statements', 'Board and AGM details, shareholder list', 'Director details, auditor details'],
+  FORM_11: MSG_LLP, FORM_8: MSG_LLP,
+  DIR3: ["Director's Aadhaar, mobile and email"],
+};
+
+function missingItems(filing, checklists) {
+  const list = checklists[filing.ruleId] || [];
+  const got = filing.docsReceived || [];
+  return list.filter((item) => got.indexOf(item) < 0);
+}
+
+function msgDate(iso) {
+  return iso.slice(8, 10) + '-' + iso.slice(5, 7) + '-' + iso.slice(0, 4);
+}
+
+function welcomeMessage(client, filings, rules) {
+  const byRule = new Map();
+  for (const f of filings) {
+    if (!byRule.has(f.ruleId)) byRule.set(f.ruleId, []);
+    byRule.get(f.ruleId).push(f);
+  }
+  const lines = [];
+  for (const rule of rules) {
+    const rows = byRule.get(rule.id);
+    if (!rows) continue;
+    if (rule.due.type === 'monthly') {
+      lines.push('- ' + rule.name + ': monthly, due on day ' + rule.due.day + ' of the following month');
+    } else {
+      const dates = rows.map((r) => r.dueDate).sort().map(msgDate).join(', ');
+      lines.push('- ' + rule.name + ': ' + dates);
+    }
+  }
+  const body = [
+    'Dear ' + client.name + ',',
+    '',
+    'Welcome to MS Associates. We have registered you for statutory compliance support.',
+    'PAN: ' + client.pan,
+    '',
+    'Your compliance schedule:',
+    lines.join('\n'),
+    '',
+    'We will contact you for the documents needed before each due date.',
+    '',
+    'Regards,',
+    SIGNATURE,
+  ].join('\n');
+  return { subject: 'Welcome to MS Associates - your compliance schedule', body: body };
+}
+
+function askDataMessage(client, filing, rule, checklists) {
+  const missing = missingItems(filing, checklists);
+  const head = 'Dear ' + client.name + ',\n\n';
+  const text = missing.length === 0
+    ? 'All documents received, thank you.'
+    : 'For your ' + rule.name + ' (' + filing.period + '), please send:\n' + missing.map((m) => '- ' + m).join('\n');
+  return {
+    subject: 'Documents required for ' + rule.name + ' - ' + filing.period,
+    body: head + text + '\n\nRegards,\n' + SIGNATURE,
+  };
+}
+
+// target: 'auto' (wa.me, the OS/browser decides), 'web' (WhatsApp Web) or 'desktop' (installed app).
+function waLink(mobile, text, target) {
+  let d = String(mobile == null ? '' : mobile).replace(/\D+/g, '');
+  if (d.length === 11 && d.charAt(0) === '0') d = d.slice(1);
+  if (d.length === 10) d = '91' + d;
+  if (!(d.length === 12 && d.indexOf('91') === 0)) throw new Error('Invalid mobile number');
+  const enc = encodeURIComponent(text);
+  if (target === 'web') return 'https://web.whatsapp.com/send?phone=' + d + '&text=' + enc;
+  if (target === 'desktop') return 'whatsapp://send?phone=' + d + '&text=' + enc;
+  return 'https://wa.me/' + d + '?text=' + enc;
+}
+
+const MSG_EXPORTS = { SIGNATURE, DEFAULT_CHECKLISTS, missingItems, welcomeMessage, askDataMessage, waLink };
+if (typeof module !== 'undefined') module.exports = MSG_EXPORTS;
+else globalThis.MSC = Object.assign(globalThis.MSC || {}, MSG_EXPORTS);
+
+// ---- views.js ----
+// View models for the Today, Month-grid and Client screens. Pure functions, no DOM.
+
+const VIEW_MSG = typeof require !== 'undefined' ? require('./messages.js') : { missingItems: missingItems };
+
+function viewAddDays(iso, n) {
+  const d = new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)) + n));
+  return d.toISOString().slice(0, 10);
+}
+
+function viewIsOpen(f) {
+  return f.status !== 'Completed' && f.status !== 'Not applicable';
+}
+
+function viewByDue(a, b) {
+  return a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0;
+}
+
+function todayRows(filings, today) {
+  const limit = viewAddDays(today, 7);
+  return filings.filter((f) => viewIsOpen(f) && f.dueDate <= limit).sort(viewByDue);
+}
+
+function isRedFlag(filing, checklists, today) {
+  if (!viewIsOpen(filing)) return false;
+  if (filing.dueDate > viewAddDays(today, 5)) return false;
+  return VIEW_MSG.missingItems(filing, checklists).length > 0;
+}
+
+function monthGrid(clients, filings, month) {
+  const inMonth = filings.filter((f) => f.dueDate.slice(0, 7) === month);
+  const columns = [];
+  for (const f of inMonth.slice().sort(viewByDue)) {
+    if (columns.indexOf(f.ruleId) < 0) columns.push(f.ruleId);
+  }
+  const rows = clients.map((client) => {
+    const cells = {};
+    for (const id of columns) {
+      cells[id] = inMonth.find((f) => f.pan === client.pan && f.ruleId === id) || null;
+    }
+    return { client: client, cells: cells };
+  });
+  return { columns: columns, rows: rows };
+}
+
+function clientRows(filings, pan) {
+  return filings.filter((f) => f.pan === pan).sort(viewByDue);
+}
+
+const VIEW_EXPORTS = { todayRows, isRedFlag, monthGrid, clientRows };
+if (typeof module !== 'undefined') module.exports = VIEW_EXPORTS;
+else globalThis.MSC = Object.assign(globalThis.MSC || {}, VIEW_EXPORTS);
+
+// ---- reports.js ----
+// Pure builders for Excel/PDF reports, the Excel import plan and dashboard numbers. No DOM.
+
+const RP_SWITCHES = [
+  ['gstRegistered', 'GST registered'], ['tdsApplicable', 'TDS returns applicable'], ['pfEsiApplicable', 'PF / ESI applicable'],
+  ['taxAuditApplicable', 'Tax audit applicable'], ['professionalTaxApplicable', 'Professional tax'], ['tdsPayment', 'TDS payment (7th monthly)'],
+  ['gstr9', 'GSTR-9 / 9C'], ['composition', 'Composition scheme'], ['qrmp', 'QRMP (quarterly GST)'], ['adt1', 'ADT-1'], ['dpt3', 'DPT-3']
+];
+const RP_STATUSES = ['Yet to start', 'Under process', 'Completed'];
+
+function rpAddDays(iso, n) {
+  return new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)) + n)).toISOString().slice(0, 10);
+}
+function rpRuleName(rules, id) {
+  const r = rules.filter((x) => x.id === id)[0];
+  return r ? r.name : id;
+}
+function rpIso(v) {
+  if (typeof v === 'number' && isFinite(v)) return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);
+  const s = String(v == null ? '' : v).trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  const d = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(s);
+  if (d) return d[3] + '-' + ('0' + d[2]).slice(-2) + '-' + ('0' + d[1]).slice(-2);
+  return s;
+}
+function rpOpen(f) { return f.status !== 'Completed' && f.status !== 'Not applicable'; }
+
+function dashboardStats(filings, clients, rules, today) {
+  const live = filings.filter((f) => f.status !== 'Not applicable');
+  const byStatus = { 'Yet to start': 0, 'Under process': 0, Completed: 0 };
+  const months = {}, ruleMap = {}, clientMap = {};
+  clients.forEach((c) => { clientMap[c.pan] = { pan: c.pan, name: c.name, total: 0, done: 0, pct: 0 }; });
+  let overdue = 0, dueNext30 = 0;
+  const limit = rpAddDays(today, 30);
+  live.forEach((f) => {
+    byStatus[f.status] = (byStatus[f.status] || 0) + 1;
+    const m = f.dueDate.slice(0, 7);
+    months[m] = months[m] || { month: m, 'Yet to start': 0, 'Under process': 0, Completed: 0 };
+    months[m][f.status] = (months[m][f.status] || 0) + 1;
+    const r = ruleMap[f.ruleId] = ruleMap[f.ruleId] || { ruleId: f.ruleId, name: rpRuleName(rules, f.ruleId), done: 0, open: 0 };
+    if (f.status === 'Completed') r.done++; else r.open++;
+    const c = clientMap[f.pan];
+    if (c) { c.total++; if (f.status === 'Completed') c.done++; }
+    if (rpOpen(f) && f.dueDate < today) overdue++;
+    if (rpOpen(f) && f.dueDate >= today && f.dueDate <= limit) dueNext30++;
+  });
+  Object.keys(clientMap).forEach((k) => { const c = clientMap[k]; c.pct = c.total ? Math.round((c.done * 100) / c.total) : 0; });
+  const total = live.length;
+  return {
+    total, byStatus, overdue, dueNext30, clients: clients.length,
+    completionPct: total ? Math.round((byStatus.Completed * 100) / total) : 0,
+    byMonth: Object.keys(months).sort().map((k) => months[k]),
+    byRule: Object.keys(ruleMap).map((k) => ruleMap[k]).sort((a, b) => b.open + b.done - (a.open + a.done)),
+    byClient: Object.keys(clientMap).map((k) => clientMap[k]).sort((a, b) => a.pct - b.pct || a.name.localeCompare(b.name))
+  };
+}
+
+function clientHeader() {
+  return ['PAN', 'Name', 'Email', 'Mobile', 'Address', 'Entity type', 'Start month'].concat(RP_SWITCHES.map((s) => s[1]));
+}
+function clientRow(c) {
+  return [c.pan, c.name, c.email, c.mobile, c.address, c.entityType, c.startMonth].concat(RP_SWITCHES.map((s) => (c.switches && c.switches[s[0]] ? 'Y' : 'N')));
+}
+const FILING_HEADER = ['Filing ID', 'PAN', 'Client', 'Compliance', 'Period', 'FY', 'Due date', 'Status', 'Filing date', 'ARN', 'Documents received', 'Remarks'];
+function filingRows(filings, clients, rules) {
+  const names = {};
+  clients.forEach((c) => { names[c.pan] = c.name; });
+  return filings.slice().sort((a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0)).map((f) => [
+    f.id, f.pan, names[f.pan] || '', rpRuleName(rules, f.ruleId), f.period, f.fy, f.dueDate, f.status, f.filingDate || '', f.arn || '',
+    (f.docsReceived || []).join('; '), f.remarks || '']);
+}
+
+function allSheets(clients, filings, rules, today) {
+  const st = dashboardStats(filings, clients, rules, today);
+  const summary = [['Client', 'PAN', 'Total', 'Completed', 'Under process', 'Yet to start', 'Overdue', 'Completion %']];
+  clients.forEach((c) => {
+    const mine = filings.filter((f) => f.pan === c.pan && f.status !== 'Not applicable');
+    const n = (s) => mine.filter((f) => f.status === s).length;
+    const od = mine.filter((f) => rpOpen(f) && f.dueDate < today).length;
+    summary.push([c.name, c.pan, mine.length, n('Completed'), n('Under process'), n('Yet to start'), od, mine.length ? Math.round((n('Completed') * 100) / mine.length) : 0]);
+  });
+  summary.push(['ALL CLIENTS', '', st.total, st.byStatus.Completed, st.byStatus['Under process'], st.byStatus['Yet to start'], st.overdue, st.completionPct]);
+  return [
+    { name: 'Summary', rows: summary },
+    { name: 'Clients', rows: [clientHeader()].concat(clients.map(clientRow)) },
+    { name: 'Filings', rows: [FILING_HEADER].concat(filingRows(filings, clients, rules)) }
+  ];
+}
+
+function clientSheets(client, filings, rules, today) {
+  const mine = filings.filter((f) => f.pan === client.pan);
+  return [
+    { name: 'Client', rows: [clientHeader(), clientRow(client)] },
+    { name: 'Filings', rows: [FILING_HEADER].concat(filingRows(mine, [client], rules)) }
+  ];
+}
+
+function rpHeaderMap(row) {
+  const m = {};
+  (row || []).forEach((h, i) => { const k = String(h == null ? '' : h).trim().toLowerCase(); if (k && !(k in m)) m[k] = i; });
+  return m;
+}
+function rpCell(row, map, name) {
+  const i = map[name.toLowerCase()];
+  return i === undefined ? '' : row[i] === undefined || row[i] === null ? '' : row[i];
+}
+function rpText(v) {
+  if (typeof v === 'number') return String(v);
+  return String(v == null ? '' : v).trim();
+}
+
+function planImport(sheets, existingClients, existingFilings, defaultMonth) {
+  const plan = { clients: [], filingUpdates: [], skipped: [], existing: 0, problem: '' };
+  const clientRowsIn = sheets.Clients || sheets.Client, filingRowsIn = sheets.Filings;
+  if (!clientRowsIn && !filingRowsIn) { plan.problem = 'No "Clients" or "Filings" sheet found in this file.'; return plan; }
+  const have = {};
+  existingClients.forEach((c) => { have[c.pan] = true; });
+  if (clientRowsIn && clientRowsIn.length) {
+    const map = rpHeaderMap(clientRowsIn[0]);
+    const seen = {};
+    clientRowsIn.slice(1).forEach((row, i) => {
+      if (!row.some((v) => rpText(v) !== '')) return;
+      const pan = rpText(rpCell(row, map, 'PAN')).replace(/\s+/g, '').toUpperCase();
+      if (!pan) { plan.skipped.push({ sheet: 'Clients', row: i + 2, reason: 'PAN missing' }); return; }
+      if (have[pan]) { plan.existing++; return; }
+      if (seen[pan]) { plan.skipped.push({ sheet: 'Clients', row: i + 2, reason: 'PAN repeated in file' }); return; }
+      seen[pan] = true;
+      const sm = rpCell(row, map, 'Start month');
+      let startMonth = typeof sm === 'number' ? rpIso(sm).slice(0, 7) : rpText(sm).slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(startMonth)) startMonth = defaultMonth;
+      const switches = {};
+      RP_SWITCHES.forEach((s) => { switches[s[0]] = /^(y|yes|true|1|x)$/i.test(rpText(rpCell(row, map, s[1]))); });
+      plan.clients.push({ pan, name: rpText(rpCell(row, map, 'Name')), email: rpText(rpCell(row, map, 'Email')), mobile: rpText(rpCell(row, map, 'Mobile')),
+        address: rpText(rpCell(row, map, 'Address')), entityType: rpText(rpCell(row, map, 'Entity type')).toUpperCase(), startMonth, switches, _row: i + 2 });
+    });
+  }
+  if (filingRowsIn && filingRowsIn.length) {
+    const map = rpHeaderMap(filingRowsIn[0]);
+    const byId = {};
+    existingFilings.forEach((f) => { byId[f.id] = f; });
+    const done = {};
+    filingRowsIn.slice(1).forEach((row, i) => {
+      if (!row.some((v) => rpText(v) !== '')) return;
+      const id = rpText(rpCell(row, map, 'Filing ID')), cur = byId[id], at = { sheet: 'Filings', row: i + 2 };
+      if (!id) return;
+      if (!cur) { plan.skipped.push(Object.assign({ reason: 'Filing ID not found: ' + id }, at)); return; }
+      if (done[id]) { plan.skipped.push(Object.assign({ reason: 'Filing ID repeated in file: ' + id }, at)); return; }
+      const status = rpText(rpCell(row, map, 'Status')) || cur.status;
+      if (RP_STATUSES.concat(['Not applicable']).indexOf(status) < 0) { plan.skipped.push(Object.assign({ reason: 'Invalid status "' + status + '"' }, at)); return; }
+      const next = {
+        status,
+        filingDate: map['filing date'] === undefined ? cur.filingDate : rpIso(rpCell(row, map, 'Filing date')),
+        arn: map.arn === undefined ? cur.arn : rpText(rpCell(row, map, 'ARN')),
+        remarks: map.remarks === undefined ? cur.remarks : rpText(rpCell(row, map, 'Remarks')),
+        dueDate: map['due date'] === undefined || rpText(rpCell(row, map, 'Due date')) === '' ? cur.dueDate : rpIso(rpCell(row, map, 'Due date'))
+      };
+      if (next.dueDate !== cur.dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(next.dueDate)) { plan.skipped.push(Object.assign({ reason: 'Invalid due date' }, at)); return; }
+      if (next.filingDate && !/^\d{4}-\d{2}-\d{2}$/.test(next.filingDate)) { plan.skipped.push(Object.assign({ reason: 'Invalid filing date' }, at)); return; }
+      if (status === 'Completed' && (!next.filingDate || !next.arn)) { plan.skipped.push(Object.assign({ reason: 'Completed needs filing date and ARN' }, at)); return; }
+      const patch = { id, fy: cur.fy };
+      ['status', 'filingDate', 'arn', 'remarks', 'dueDate'].forEach((k) => { if (next[k] !== cur[k] && !(k !== 'status' && next[k] === '' && !cur[k])) patch[k] = next[k]; });
+      done[id] = true;
+      if (Object.keys(patch).length > 2) plan.filingUpdates.push(patch);
+    });
+  }
+  return plan;
+}
+
+const REPORT_EXPORTS = { RP_SWITCHES, dashboardStats, allSheets, clientSheets, planImport };
+if (typeof module !== 'undefined') module.exports = REPORT_EXPORTS;
+else globalThis.MSC = Object.assign(globalThis.MSC || {}, REPORT_EXPORTS);
+
+;globalThis.MSC = {normalizePan, isValidPan, entityFromPan, ruleSetFor, DEFAULT_RULES, applicableRules, fyLabelFor, fysToLoad, generateFilings, reconcileSwitches, SIGNATURE, DEFAULT_CHECKLISTS, missingItems, welcomeMessage, askDataMessage, waLink, todayRows, isRedFlag, monthGrid, clientRows, RP_SWITCHES, dashboardStats, allSheets, clientSheets, planImport};
+
+</script>
+<script>
+// Google Sheet access. Every tab has a header row; columns are looked up by header name.
+// All data cells are plain text ('@' format) so Sheets never turns '2026-05-20' or '2026-04' into dates.
+
+var SWITCH_KEYS = ['gstRegistered', 'tdsApplicable', 'pfEsiApplicable', 'taxAuditApplicable',
+  'professionalTaxApplicable', 'tdsPayment', 'gstr9', 'composition', 'qrmp', 'adt1', 'dpt3'];
+
+var FILING_HEADERS = ['id', 'pan', 'ruleId', 'period', 'fy', 'dueDate', 'status', 'filingDate', 'arn', 'docsReceived', 'remarks'];
+
+var TAB_HEADERS = {
+  Clients: ['pan', 'name', 'email', 'mobile', 'address', 'entityType', 'startMonth'].concat(SWITCH_KEYS),
+  Rules: ['id', 'json'],
+  Checklists: ['ruleId', 'items'],
+  MessageLog: ['timestamp', 'user', 'pan', 'ruleId', 'channel', 'subject'],
+  Users: ['username', 'passwordHash', 'role']
+};
+
+function storeSpreadsheet() {
+  var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+  return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+}
+
+function storeHeaders(tab) {
+  return tab.indexOf('Filings ') === 0 ? FILING_HEADERS : TAB_HEADERS[tab];
+}
+
+function storeSheet(tab) {
+  var ss = storeSpreadsheet();
+  var sh = ss.getSheetByName(tab);
+  if (!sh) {
+    var headers = storeHeaders(tab);
+    sh = ss.insertSheet(tab);
+    sh.getRange(1, 1, sh.getMaxRows(), headers.length).setNumberFormat('@');
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+  }
+  return sh;
+}
+
+function storeExists(tab) {
+  return !!storeSpreadsheet().getSheetByName(tab);
+}
+
+function storeReadAll(tab) {
+  var values = storeSheet(tab).getDataRange().getValues();
+  if (values.length < 2) return [];
+  var headers = values[0];
+  return values.slice(1).filter(function (row) { return row.join('') !== ''; }).map(function (row) {
+    var obj = {};
+    headers.forEach(function (h, i) { obj[h] = row[i] === undefined ? '' : String(row[i]); });
+    return obj;
+  });
+}
+
+function storeMatrix(tab, objs) {
+  var headers = storeHeaders(tab);
+  return objs.map(function (o) {
+    return headers.map(function (h) { return o[h] === undefined || o[h] === null ? '' : String(o[h]); });
+  });
+}
+
+// Grow the grid when needed and make the target rows plain text BEFORE writing, so long tabs
+// (> 1,000 rows) neither throw nor turn '2027-04-11' into a Date.
+function storeReady(sh, firstRow, nrows, ncols) {
+  var last = firstRow + nrows - 1;
+  var max = sh.getMaxRows();
+  if (last > max) sh.insertRowsAfter(max, last - max + 200);
+  sh.getRange(firstRow, 1, nrows, ncols).setNumberFormat('@');
+}
+
+// Writes the new content first and only then blanks leftover rows, so readers never see an empty tab.
+function storeWriteAll(tab, objs) {
+  var sh = storeSheet(tab);
+  var headers = storeHeaders(tab);
+  var matrix = [headers].concat(storeMatrix(tab, objs));
+  var oldLast = sh.getLastRow();
+  storeReady(sh, 1, matrix.length, headers.length);
+  sh.getRange(1, 1, matrix.length, headers.length).setValues(matrix);
+  if (oldLast > matrix.length) sh.getRange(matrix.length + 1, 1, oldLast - matrix.length, headers.length).clearContent();
+}
+
+function storeAppendMany(tab, objs) {
+  if (!objs.length) return;
+  var sh = storeSheet(tab);
+  var matrix = storeMatrix(tab, objs);
+  var start = sh.getLastRow() + 1;
+  storeReady(sh, start, matrix.length, storeHeaders(tab).length);
+  sh.getRange(start, 1, matrix.length, storeHeaders(tab).length).setValues(matrix);
+}
+
+// Read-modify-write one tab: fn(rows) returns the new rows.
+function storeUpdate(tab, fn) {
+  storeWriteAll(tab, fn(storeReadAll(tab)));
+}
+
+// Rewrites only the row whose keyCol equals keyVal. fn(rowObject) returns the new row object.
+// Returns true when the row was found.
+function storeUpdateRow(tab, keyCol, keyVal, fn) {
+  var sh = storeSheet(tab);
+  var values = sh.getDataRange().getValues();
+  var headers = values[0];
+  var k = headers.indexOf(keyCol);
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][k]) === keyVal) {
+      var obj = {};
+      headers.forEach(function (h, j) { obj[h] = values[i][j] === undefined ? '' : String(values[i][j]); });
+      var row = storeMatrix(tab, [fn(obj)])[0];
+      sh.getRange(i + 1, 1, 1, headers.length).setValues([row]);
+      return true;
+    }
+  }
+  return false;
+}
+
+function storeFilingTabs() {
+  return storeSpreadsheet().getSheets().map(function (s) { return s.getName(); })
+    .filter(function (n) { return n.indexOf('Filings ') === 0; });
+}
+
+</script>
+<script>
+// Web-app entry point, auth and actions. The static front end POSTs { action, token, payload }.
+
+var ADMIN_ONLY = {
+  saveClient: 1, updateClient: 1, deleteClient: 1, generateYear: 1,
+  saveRules: 1, saveChecklists: 1, saveUsers: 1, listUsers: 1, deleteUser: 1
+};
+// Actions that never write: they run without the script lock.
+var READ_ONLY = { listClients: 1, listFilings: 1, listMessageLog: 1, getRules: 1, getChecklists: 1, listUsers: 1, logout: 1 };
+var MIN_PASSWORD = 8;
+var MAX_LOGIN_FAILURES = 5;
+var STATUSES = ['Yet to start', 'Under process', 'Completed'];
+var TOKEN_SECONDS = 21600;
+
+function doPost(e) {
+  var out;
+  try {
+    out = handle(JSON.parse(e.postData.contents));
+  } catch (err) {
+    out = { ok: false, error: 'Bad request' };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function handle(req) {
+  try {
+    var action = req && req.action;
+    if (action === 'login') return { ok: true, data: apiLogin(req.payload || {}) };
+    var user = apiUser(req && req.token);
+    if (!user) return { ok: false, error: 'Not signed in' };
+    if (ADMIN_ONLY[action] && user.role !== 'admin') return { ok: false, error: 'Admin only' };
+    var fn = API_ACTIONS[action];
+    if (!fn) return { ok: false, error: 'Unknown action' };
+    // Writes are serialised: two staff clicking at once must not overwrite each other.
+    var lock = null;
+    if (!READ_ONLY[action]) { lock = LockService.getScriptLock(); lock.waitLock(30000); }
+    try {
+      return { ok: true, data: fn(req.payload || {}, user, req.token) };
+    } finally {
+      if (lock) lock.releaseLock();
+    }
+  } catch (e) {
+    return { ok: false, error: e.message || String(e) };
+  }
+}
+
+// ---------- auth ----------
+
+function apiSha(text) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(text));
+  return bytes.map(function (b) { var h = ((b + 256) % 256).toString(16); return h.length < 2 ? '0' + h : h; }).join('');
+}
+
+// Stored as 'salt$hash' so equal passwords never share a hash.
+function apiHash(password) {
+  if (String(password).length < MIN_PASSWORD) throw new Error('Password must be at least ' + MIN_PASSWORD + ' characters');
+  var salt = Utilities.getUuid().slice(0, 8);
+  return salt + '$' + apiSha(salt + password);
+}
+
+function apiPasswordOk(password, stored) {
+  var parts = String(stored).split('$');
+  return parts.length === 2 && apiSha(parts[0] + password) === parts[1];
+}
+
+function apiLogin(p) {
+  var cache = CacheService.getScriptCache();
+  var failKey = 'fail:' + String(p.username).toLowerCase();
+  var fails = Number(cache.get(failKey) || 0);
+  if (fails >= MAX_LOGIN_FAILURES) throw new Error('Too many failed attempts. Try again in 15 minutes.');
+  var u = storeReadAll('Users').filter(function (x) { return x.username === p.username && apiPasswordOk(p.password || '', x.passwordHash); })[0];
+  if (!u) { cache.put(failKey, String(fails + 1), 900); throw new Error('Wrong username or password'); }
+  cache.remove(failKey);
+  var token = Utilities.getUuid();
+  CacheService.getScriptCache().put(token, JSON.stringify({ username: u.username, role: u.role }), TOKEN_SECONDS);
+  return { token: token, role: u.role, username: u.username };
+}
+
+// The role is re-read on every call, so removing or demoting a user takes effect immediately.
+function apiUser(token) {
+  if (!token) return null;
+  var raw = CacheService.getScriptCache().get(token);
+  if (!raw) return null;
+  var name = JSON.parse(raw).username;
+  var u = storeReadAll('Users').filter(function (x) { return x.username === name; })[0];
+  return u ? { username: u.username, role: u.role } : null;
+}
+
+function apiToday() {
+  return Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
+}
+
+// Run once from the Apps Script editor. Returns (and logs) the admin password.
+function setup(adminPassword) {
+  Object.keys(TAB_HEADERS).forEach(function (t) { storeSheet(t); });
+  if (!storeReadAll('Rules').length) storeWriteAll('Rules', DEFAULT_RULES.map(function (r) { return { id: r.id, json: JSON.stringify(r) }; }));
+  if (!storeReadAll('Checklists').length) {
+    storeWriteAll('Checklists', Object.keys(DEFAULT_CHECKLISTS).map(function (k) { return { ruleId: k, items: DEFAULT_CHECKLISTS[k].join('\n') }; }));
+  }
+  var password = adminPassword || Utilities.getUuid().slice(0, 10);
+  if (!storeReadAll('Users').length) storeWriteAll('Users', [{ username: 'admin', passwordHash: apiHash(password), role: 'admin' }]);
+  Logger.log('Admin username: admin  password: ' + password);
+  return password;
+}
+
+// ---------- row <-> object ----------
+
+function apiRules() {
+  var rows = storeReadAll('Rules');
+  return rows.length ? rows.map(function (r) { return JSON.parse(r.json); }) : DEFAULT_RULES;
+}
+
+function apiChecklists() {
+  var rows = storeReadAll('Checklists');
+  if (!rows.length) return DEFAULT_CHECKLISTS;
+  var out = {};
+  rows.forEach(function (r) { out[r.ruleId] = r.items ? r.items.split('\n') : []; });
+  return out;
+}
+
+function rowToClient(r) {
+  var c = { pan: r.pan, name: r.name, email: r.email, mobile: r.mobile, address: r.address, entityType: r.entityType, startMonth: r.startMonth, switches: {} };
+  SWITCH_KEYS.forEach(function (k) { c.switches[k] = r[k] === 'Y'; });
+  return c;
+}
+
+function clientToRow(c) {
+  var r = { pan: c.pan, name: c.name, email: c.email, mobile: c.mobile, address: c.address, entityType: c.entityType, startMonth: c.startMonth };
+  SWITCH_KEYS.forEach(function (k) { r[k] = c.switches[k] ? 'Y' : 'N'; });
+  return r;
+}
+
+function rowToFiling(r) {
+  var f = Object.assign({}, r);
+  f.docsReceived = r.docsReceived ? r.docsReceived.split(';') : [];
+  return f;
+}
+
+function filingToRow(f) {
+  return Object.assign({}, f, { docsReceived: (f.docsReceived || []).join(';') });
+}
+
+function apiCleanClient(p) {
+  var pan = normalizePan(p.pan);
+  if (!isValidPan(pan)) throw new Error('Invalid PAN');
+  if (!p.name || !String(p.name).trim()) throw new Error('Name is required');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email || '')) throw new Error('Invalid email');
+  waLink(p.mobile, '');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(p.startMonth || '')) throw new Error('Invalid start month');
+  var entityType = p.entityType || entityFromPan(pan);
+  if (!entityType) throw new Error('Entity type is required');
+  var switches = {};
+  SWITCH_KEYS.forEach(function (k) { switches[k] = !!(p.switches && p.switches[k]); });
+  return { pan: pan, name: String(p.name).trim(), email: String(p.email).trim(), mobile: String(p.mobile).trim(), address: p.address || '', entityType: entityType, startMonth: p.startMonth, switches: switches };
+}
+
+function apiFilingsOf(fy) {
+  if (!storeExists('Filings ' + fy)) return [];
+  return storeReadAll('Filings ' + fy).map(rowToFiling);
+}
+
+function apiFindClient(pan) {
+  return storeReadAll('Clients').filter(function (r) { return r.pan === pan; }).map(rowToClient)[0];
+}
+
+// ---------- actions ----------
+
+var API_ACTIONS = {
+  listClients: function () {
+    return storeReadAll('Clients').map(rowToClient);
+  },
+
+  saveClient: function (p, user) {
+    var c = apiCleanClient(p);
+    if (apiFindClient(c.pan)) throw new Error('PAN already registered');
+    storeAppendMany('Clients', [clientToRow(c)]);
+    var rules = apiRules();
+    var fy = fyLabelFor(apiToday());
+    var rows = generateFilings(c, rules, fy, []);
+    storeAppendMany('Filings ' + fy, rows.map(filingToRow));
+    var emailSent = p.skipWelcome ? false : mailWelcome(c, rows, rules, user);
+    return { client: c, filings: rows.length, emailSent: emailSent };
+  },
+
+  updateClient: function (p) {
+    var c = apiCleanClient(p);
+    if (!storeUpdateRow('Clients', 'pan', c.pan, function () { return clientToRow(c); })) throw new Error('Client not found');
+    var today = apiToday();
+    var rules = apiRules();
+    var fys = storeFilingTabs().map(function (t) { return t.slice('Filings '.length); });
+    var now = fyLabelFor(today);
+    if (fys.indexOf(now) < 0) fys.push(now);
+    var tot = { marked: 0, added: 0, reactivated: 0 };
+    fys.forEach(function (fy) {
+      var existing = apiFilingsOf(fy).filter(function (f) { return f.pan === c.pan; });
+      var res = reconcileSwitches(c, rules, existing, today, fy);
+      if (!res.markNotApplicable.length && !res.add.length && !res.reactivate.length) return;
+      storeUpdate('Filings ' + fy, function (rows) {
+        return rows.map(function (r) {
+          if (res.markNotApplicable.indexOf(r.id) >= 0) r.status = 'Not applicable';
+          else if (res.reactivate.indexOf(r.id) >= 0) r.status = 'Yet to start';
+          return r;
+        }).concat(res.add.map(filingToRow));
+      });
+      tot.marked += res.markNotApplicable.length; tot.added += res.add.length; tot.reactivated += res.reactivate.length;
+    });
+    return { client: c, marked: tot.marked, added: tot.added, reactivated: tot.reactivated };
+  },
+
+  deleteClient: function (p) {
+    storeUpdate('Clients', function (rows) { return rows.filter(function (r) { return r.pan !== p.pan; }); });
+    storeFilingTabs().forEach(function (tab) {
+      storeUpdate(tab, function (rows) { return rows.filter(function (r) { return r.pan !== p.pan; }); });
+    });
+    return { deleted: p.pan };
+  },
+
+  generateYear: function (p) {
+    var rules = apiRules();
+    var existing = apiFilingsOf(p.fy);
+    var created = [];
+    storeReadAll('Clients').map(rowToClient).forEach(function (c) {
+      created = created.concat(generateFilings(c, rules, p.fy, existing));
+    });
+    storeAppendMany('Filings ' + p.fy, created.map(filingToRow));
+    return { created: created.length };
+  },
+
+  listFilings: function (p) {
+    return apiFilingsOf(p.fy || fyLabelFor(apiToday()));
+  },
+
+  updateFiling: function (p, user) {
+    var fy = p.fy;
+    if (p.dueDate !== undefined) {
+      if (user.role !== 'admin') throw new Error('Only admin can change due dates');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(p.dueDate)) throw new Error('Invalid due date');
+    }
+    if (p.status !== undefined && STATUSES.indexOf(p.status) < 0) throw new Error('Invalid status');
+    var found = storeUpdateRow('Filings ' + fy, 'id', p.id, function (row) {
+      var next = rowToFiling(row);
+      ['status', 'filingDate', 'arn', 'remarks', 'dueDate', 'docsReceived'].forEach(function (k) {
+        if (p[k] !== undefined) next[k] = p[k];
+      });
+      if (next.status === 'Completed' && (!next.filingDate || !next.arn)) {
+        throw new Error('Completed needs filing date and ARN');
+      }
+      return filingToRow(next);
+    });
+    if (!found) throw new Error('Filing not found');
+    return { id: p.id };
+  },
+
+  sendAskDataEmail: function (p, user) {
+    var f = apiFilingsOf(p.fy).filter(function (x) { return x.id === p.id; })[0];
+    if (!f) throw new Error('Filing not found');
+    var c = apiFindClient(f.pan);
+    var rule = apiRules().filter(function (r) { return r.id === f.ruleId; })[0];
+    var m = askDataMessage(c, f, rule, apiChecklists());
+    mailSend(c.email, m.subject, m.body);
+    mailLog(user, c.pan, f.ruleId, 'email', m.subject);
+    return { sent: true };
+  },
+
+  logWhatsApp: function (p, user) {
+    var f = apiFilingsOf(p.fy).filter(function (x) { return x.id === p.id; })[0];
+    if (!f) throw new Error('Filing not found');
+    mailLog(user, f.pan, f.ruleId, 'whatsapp', p.subject || '');
+    return { logged: true };
+  },
+
+  listMessageLog: function () {
+    return storeReadAll('MessageLog');
+  },
+
+  getRules: function () { return apiRules(); },
+
+  saveRules: function (p) {
+    storeWriteAll('Rules', p.rules.map(function (r) { return { id: r.id, json: JSON.stringify(r) }; }));
+    return { saved: p.rules.length };
+  },
+
+  getChecklists: function () { return apiChecklists(); },
+
+  saveChecklists: function (p) {
+    storeWriteAll('Checklists', Object.keys(p.checklists).map(function (k) { return { ruleId: k, items: p.checklists[k].join('\n') }; }));
+    return { saved: Object.keys(p.checklists).length };
+  },
+
+  saveUsers: function (p) {
+    var users = storeReadAll('Users');
+    p.users.forEach(function (u) {
+      if (['admin', 'staff'].indexOf(u.role) < 0) throw new Error('Role must be admin or staff');
+      var cur = users.filter(function (x) { return x.username === u.username; })[0];
+      if (!cur && !u.password) throw new Error('Password required for new user');
+      if (cur) { cur.role = u.role; if (u.password) cur.passwordHash = apiHash(u.password); }
+      else users.push({ username: u.username, passwordHash: apiHash(u.password), role: u.role });
+    });
+    storeWriteAll('Users', users);
+    return { users: users.map(function (x) { return { username: x.username, role: x.role }; }) };
+  },
+
+  listUsers: function () {
+    return storeReadAll('Users').map(function (x) { return { username: x.username, role: x.role }; });
+  },
+
+  deleteUser: function (p) {
+    var users = storeReadAll('Users');
+    var target = users.filter(function (x) { return x.username === p.username; })[0];
+    if (!target) throw new Error('User not found');
+    var admins = users.filter(function (x) { return x.role === 'admin'; });
+    if (target.role === 'admin' && admins.length < 2) throw new Error('Cannot delete the last admin');
+    storeWriteAll('Users', users.filter(function (x) { return x.username !== p.username; }));
+    return { deleted: p.username };
+  },
+
+  logout: function (p, user, token) {
+    CacheService.getScriptCache().remove(token);
+    return { loggedOut: true };
+  }
+};
+
+</script>
+<script>
+// Gmail sending and the MessageLog.
+
+function mailSend(to, subject, body) {
+  GmailApp.sendEmail(to, subject, body, { name: 'MS Associates', replyTo: 'smohanrajca@gmail.com' });
+}
+
+function mailLog(user, pan, ruleId, channel, subject) {
+  storeAppendMany('MessageLog', [{
+    timestamp: new Date().toISOString(), user: user.username, pan: pan,
+    ruleId: ruleId, channel: channel, subject: subject
+  }]);
+}
+
+// Returns true when the welcome email was sent. A mail failure never undoes client creation.
+function mailWelcome(client, filings, rules, user) {
+  try {
+    var m = welcomeMessage(client, filings, rules);
+    mailSend(client.email, m.subject, m.body);
+    mailLog(user, client.pan, '', 'email', m.subject);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+</script>
+<script>
+// Local mode: a small fake of the Google services the Apps Script backend uses, kept in the browser's
+// storage. The backend code (Store.gs, Api.gs, Mail.gs) runs unchanged on top of it.
+// Works in the browser (window.LocalGas) and in node (module.exports) for tests.
+(function (root) {
+  var DB_KEY = 'msc_local_db';
+  var VER_KEY = 'msc_local_ver';
+  var SECRET_KEY = 'msc_local_secret';
+  var FULL_MSG = 'Browser storage is full or blocked. Export your data and free space.';
+  var BAD_BACKUP = 'Not a valid tracker backup';
+
+  // ---- synchronous SHA-256 (the browser's crypto API is async, Apps Script's is not) ----
+  var K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+
+  function sha256Bytes(text) {
+    var msg = Array.prototype.slice.call(new TextEncoder().encode(String(text)));
+    var bitLen = msg.length * 8;
+    msg.push(0x80);
+    while (msg.length % 64 !== 56) msg.push(0);
+    var hi = Math.floor(bitLen / 0x100000000), lo = bitLen >>> 0;
+    [hi, lo].forEach(function (w) { msg.push((w >>> 24) & 255, (w >>> 16) & 255, (w >>> 8) & 255, w & 255); });
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var W = new Array(64);
+    function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+    for (var off = 0; off < msg.length; off += 64) {
+      for (var i = 0; i < 16; i++) W[i] = (msg[off + 4 * i] << 24) | (msg[off + 4 * i + 1] << 16) | (msg[off + 4 * i + 2] << 8) | msg[off + 4 * i + 3];
+      for (i = 16; i < 64; i++) {
+        var s0 = rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+        var s1 = rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+        W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (i = 0; i < 64; i++) {
+        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + K[i] + W[i]) | 0;
+        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H = [(H[0] + a) | 0, (H[1] + b) | 0, (H[2] + c) | 0, (H[3] + d) | 0, (H[4] + e) | 0, (H[5] + f) | 0, (H[6] + g) | 0, (H[7] + h) | 0];
+    }
+    var out = [];
+    H.forEach(function (w) { out.push((w >>> 24) & 255, (w >>> 16) & 255, (w >>> 8) & 255, w & 255); });
+    return out;
+  }
+
+  function sha256Hex(text) {
+    return sha256Bytes(text).map(function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+  }
+
+  function uuid() {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (ch) {
+      var r = Math.floor(Math.random() * 16);
+      return (ch === 'x' ? r : (r & 3) | 8).toString(16);
+    });
+  }
+
+  function validBackup(obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj) || !obj.tabs || typeof obj.tabs !== 'object' || Array.isArray(obj.tabs)) return false;
+    return Object.keys(obj.tabs).every(function (n) {
+      var t = obj.tabs[n];
+      return t && Array.isArray(t.data) && t.data.every(Array.isArray);
+    });
+  }
+
+  function install(globals, storage, openWindow) {
+    var db = { tabs: {} };
+    var loadedVer = null;
+    var dirty = false;
+    var cache = {};
+    var secret = null;
+
+    function readStored() {
+      var raw = storage.getItem(DB_KEY);
+      if (!raw) return { tabs: {} };
+      var parsed = JSON.parse(raw);
+      return validBackup(parsed) ? parsed : { tabs: {} };
+    }
+
+    function refresh() {
+      var ver = storage.getItem(VER_KEY);
+      if (ver !== loadedVer) { db = readStored(); loadedVer = ver; }
+    }
+
+    function persist() {
+      var newVer = String(Date.now()) + '-' + Math.floor(Math.random() * 1e9);
+      storage.setItem(DB_KEY, JSON.stringify(db));
+      storage.setItem(VER_KEY, newVer);
+      loadedVer = newVer;
+      dirty = false;
+    }
+
+    function rollback() {
+      dirty = false;
+      db = readStored(); // last good copy (empty when nothing was ever saved)
+      loadedVer = storage.getItem(VER_KEY);
+    }
+
+    function getSecret() {
+      if (secret) return secret;
+      secret = storage.getItem(SECRET_KEY);
+      if (!secret) {
+        secret = uuid();
+        try { storage.setItem(SECRET_KEY, secret); } catch (e) { /* kept in memory; the first save reports the storage error */ }
+      }
+      return secret;
+    }
+
+    function sheet(name) {
+      function tab() { return db.tabs[name]; }
+      return {
+        getName: function () { return name; },
+        getLastRow: function () {
+          var d = tab().data;
+          for (var i = d.length; i > 0; i--) if (d[i - 1].some(function (c) { return c !== '' && c != null; })) return i;
+          return 0;
+        },
+        getMaxRows: function () { return tab().maxRows; },
+        insertRowsAfter: function (after, n) { tab().maxRows += n; dirty = true; },
+        getDataRange: function () {
+          var t = this, last = t.getLastRow();
+          var d = tab().data.slice(0, last);
+          var cols = d.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
+          return { getValues: function () { return d.map(function (r) { var c = r.slice(); while (c.length < cols) c.push(''); return c; }); } };
+        },
+        getRange: function (row, col, nr, nc) {
+          if (row + nr - 1 > tab().maxRows) throw new Error('The coordinates of the range are outside the dimensions of the sheet.');
+          return {
+            getValues: function () {
+              var out = [];
+              for (var i = 0; i < nr; i++) {
+                var r = [];
+                for (var j = 0; j < nc; j++) { var v = (tab().data[row - 1 + i] || [])[col - 1 + j]; r.push(v === undefined || v === null ? '' : v); }
+                out.push(r);
+              }
+              return out;
+            },
+            setValues: function (vals) {
+              dirty = true;
+              vals.forEach(function (v, i) {
+                var idx = row - 1 + i, d = tab().data;
+                while (d.length <= idx) d.push([]);
+                v.forEach(function (cell, j) { d[idx][col - 1 + j] = cell; });
+              });
+            },
+            setNumberFormat: function () {},
+            clearContent: function () {
+              dirty = true;
+              for (var i = 0; i < nr; i++) {
+                var r = tab().data[row - 1 + i];
+                if (r) for (var j = 0; j < nc; j++) r[col - 1 + j] = '';
+              }
+            }
+          };
+        }
+      };
+    }
+
+    var spreadsheet = {
+      getSheetByName: function (n) { return db.tabs[n] ? sheet(n) : null; },
+      insertSheet: function (n) { dirty = true; db.tabs[n] = { data: [], maxRows: 1000 }; return sheet(n); },
+      getSheets: function () { return Object.keys(db.tabs).map(sheet); }
+    };
+
+    function gmailUrl(to, subject, body) {
+      return 'https://mail.google.com/mail/?view=cm&to=' + encodeURIComponent(to) + '&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    }
+
+    globals.SpreadsheetApp = { getActiveSpreadsheet: function () { return spreadsheet; }, openById: function () { return spreadsheet; } };
+    globals.PropertiesService = { getScriptProperties: function () { return { getProperty: function () { return null; } }; } };
+    globals.CacheService = {
+      getScriptCache: function () {
+        return {
+          get: function (k) { return Object.prototype.hasOwnProperty.call(cache, k) ? cache[k] : null; },
+          put: function (k, v) { cache[k] = v; },
+          remove: function (k) { delete cache[k]; }
+        };
+      }
+    };
+    globals.LockService = { getScriptLock: function () { return { waitLock: function () {}, releaseLock: function () {} }; } };
+    globals.Utilities = {
+      DigestAlgorithm: { SHA_256: 'SHA_256' },
+      computeDigest: function (alg, text) { return sha256Bytes(text).map(function (b) { return b > 127 ? b - 256 : b; }); },
+      getUuid: uuid,
+      formatDate: function (date) { return new Date(date.getTime() + 330 * 60000).toISOString().slice(0, 10); }
+    };
+    globals.GmailApp = { sendEmail: function (to, subject, body) { openWindow(gmailUrl(to, subject, body)); } };
+    globals.Logger = { log: function () {} };
+
+    function ensureSetup() {
+      if (!db.tabs.Users) globals.setup(getSecret());
+    }
+
+    return {
+      getLocalLogin: function () { refresh(); ensureSetup(); return { username: 'admin', password: getSecret() }; },
+      handle: function (req) {
+        if (req && (req.action === 'saveUsers' || req.action === 'deleteUser')) {
+          return { ok: false, error: 'Users are not used in Local mode. Switch to Google Sheet mode for staff logins.' };
+        }
+        refresh();
+        ensureSetup();
+        var res = globals.handle(req);
+        if (dirty) {
+          try { persist(); } catch (e) {
+            rollback();
+            return { ok: false, error: FULL_MSG };
+          }
+        }
+        return res;
+      },
+      exportData: function () {
+        refresh();
+        var tabs = {}; Object.keys(db.tabs).forEach(function (n) { if (n !== 'Users') tabs[n] = db.tabs[n]; });
+        return JSON.stringify({ format: 'msc-backup', version: 1, tabs: tabs });
+      },
+      importData: function (json) {
+        var obj;
+        try { obj = JSON.parse(json); } catch (e) { throw new Error(BAD_BACKUP); }
+        if (!validBackup(obj)) throw new Error(BAD_BACKUP);
+        var tabs = {};
+        Object.keys(obj.tabs).forEach(function (n) { if (n !== 'Users') tabs[n] = obj.tabs[n]; }); // this browser's own admin login is kept
+        try {
+          db = { tabs: tabs };
+          ensureSetup();
+          persist();
+        } catch (e) {
+          rollback();
+          throw new Error(FULL_MSG);
+        }
+      },
+      reset: function () {
+        [DB_KEY, VER_KEY, SECRET_KEY].forEach(function (k) { storage.removeItem(k); });
+        db = { tabs: {} }; loadedVer = null; secret = null; cache = {};
+      }
+    };
+  }
+
+  var LocalGas = { install: install, sha256Hex: sha256Hex };
+  if (typeof module !== 'undefined') module.exports = LocalGas;
+  else root.LocalGas = LocalGas;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+// Routes every call either to the in-browser backend (Local mode) or to the Apps Script web app (Google mode).
+(function () {
+  var SESSION_KEY = 'msc_session';
+  var SETTINGS_KEY = 'msc_settings';
+
+  function memoryStorage() {
+    var m = {};
+    return { getItem: function (k) { return k in m ? m[k] : null; }, setItem: function (k, v) { m[k] = String(v); }, removeItem: function (k) { delete m[k]; } };
+  }
+  var storage;
+  var storageBlocked = false;
+  try { storage = window.localStorage; storage.getItem('msc_probe'); } catch (e) { storage = memoryStorage(); storageBlocked = true; }
+
+  function defaults() {
+    var cfg = window.APP_CONFIG || {};
+    return { mode: cfg.DEFAULT_MODE || 'local', apiUrl: cfg.API_URL || '', whatsapp: 'auto' };
+  }
+  function settings() {
+    var d = defaults(), s = {};
+    try { s = JSON.parse(storage.getItem(SETTINGS_KEY) || '{}') || {}; } catch (e) { s = {}; }
+    return { mode: s.mode === 'google' ? 'google' : (s.mode === 'local' ? 'local' : d.mode), apiUrl: s.apiUrl != null ? s.apiUrl : d.apiUrl,
+      whatsapp: ['auto', 'web', 'desktop'].indexOf(s.whatsapp) >= 0 ? s.whatsapp : d.whatsapp };
+  }
+  function saveSettings(s) {
+    try { storage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) { throw new Error('Could not save settings: browser storage is blocked.'); }
+  }
+
+  var local = null, localToken = null;
+  function getLocal() {
+    if (!local) local = LocalGas.install(window, storage, function (url) {
+      if (url.indexOf('whatsapp:') === 0) window.location.href = url; else window.open(url, '_blank', 'noopener');
+    });
+    return local;
+  }
+
+  function session() {
+    if (settings().mode === 'local') return { username: 'admin', role: 'admin', token: '' };
+    try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function setSession(s) {
+    try { if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); else sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* storage blocked */ }
+  }
+
+  // Local calls run synchronously so a click's permission to open windows (Gmail, WhatsApp) is still valid.
+  function callLocal(action, payload) {
+    var l = getLocal();
+    function run() { return l.handle({ action: action, token: localToken, payload: payload || {} }); }
+    function signIn() { var r = l.handle({ action: 'login', payload: l.getLocalLogin() }); if (!r.ok) throw new Error(r.error); localToken = r.data.token; }
+    if (!localToken) signIn();
+    var res = run();
+    if (!res.ok && res.error === 'Not signed in') { signIn(); res = run(); }
+    return res.ok ? Promise.resolve(res.data) : Promise.reject(new Error(res.error || 'Request failed'));
+  }
+
+  async function callApi(action, payload) {
+    var st = settings();
+    if (st.mode === 'local') return callLocal(action, payload);
+    if (!st.apiUrl) throw new Error('Set the Apps Script web-app URL in Settings first.');
+    var s = session();
+    var res = await fetch(st.apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: action, token: s ? s.token : '', payload: payload || {} })
+    });
+    var j = await res.json();
+    if (!j.ok) throw new Error(j.error || 'Request failed');
+    return j.data;
+  }
+
+  window.API = {
+    callApi: callApi, session: session, setSession: setSession,
+    settings: settings, saveSettings: saveSettings, mode: function () { return settings().mode; },
+    storageBlocked: function () { return storageBlocked; },
+    exportData: function () { return getLocal().exportData(); },
+    importData: function (json) { getLocal().importData(json); }
+  };
+})();
+
+</script>
+<script>
+var Screens = {};
+// Small DOM helpers. All text goes through textContent / text nodes (no innerHTML).
+function h(tag, attrs) {
+  var el = document.createElement(tag);
+  Object.keys(attrs || {}).forEach(function (k) {
+    var v = attrs[k];
+    if (k === 'class') el.className = v;
+    else if (k.indexOf('on') === 0) el.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
+  });
+  Array.prototype.slice.call(arguments, 2).forEach(function add(kid) {
+    if (Array.isArray(kid)) return kid.forEach(add);
+    if (kid == null || kid === false) return;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  });
+  return el;
+}
+
+function toast(msg, isError) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show' + (isError ? ' error' : '');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(function () { t.className = ''; }, isError ? 6000 : 3000);
+}
+
+function fmtDate(iso) {
+  return iso ? iso.slice(8, 10) + '-' + iso.slice(5, 7) + '-' + iso.slice(0, 4) : '';
+}
+
+// Dialog with body content and action buttons. Returns { close }.
+function modal(title, body, actions) {
+  var overlay = h('div', { class: 'overlay' });
+  function close() { overlay.remove(); }
+  var box = h('div', { class: 'modal', role: 'dialog', 'aria-label': title },
+    h('h3', null, title), body,
+    h('div', { class: 'actions' }, (actions || []).map(function (a) {
+      return h('button', { class: a.primary ? 'primary' : '', type: 'button', onclick: function () { a.onClick(close); } }, a.label);
+    })));
+  overlay.append(box);
+  document.body.append(overlay);
+  return { close: close };
+}
+
+// fields: [{ name, label, type: text|date|select|textarea|checkbox, value, options, required }]
+function askForm(title, fields, submitLabel) {
+  return new Promise(function (resolve) {
+    var inputs = {};
+    var form = h('div', { class: 'form' }, fields.map(function (f) {
+      var input;
+      if (f.type === 'select') {
+        input = h('select', null, f.options.map(function (o) { return h('option', { value: o, selected: o === f.value }, o); }));
+      } else if (f.type === 'textarea') {
+        input = h('textarea', { rows: 4 }); input.value = f.value || '';
+      } else if (f.type === 'checkbox') {
+        input = h('input', { type: 'checkbox', checked: !!f.value });
+      } else {
+        input = h('input', { type: f.type || 'text', value: f.value || '' });
+      }
+      inputs[f.name] = input;
+      return h('label', null, h('span', null, f.label), input);
+    }));
+    var done = false;
+    var m = modal(title, form, [
+      { label: 'Cancel', onClick: function (close) { close(); if (!done) { done = true; resolve(null); } } },
+      { label: submitLabel || 'Save', primary: true, onClick: function (close) {
+        var out = {};
+        for (var i = 0; i < fields.length; i++) {
+          var f = fields[i], el = inputs[f.name];
+          out[f.name] = f.type === 'checkbox' ? el.checked : el.value.trim();
+          if (f.required && !out[f.name]) { toast(f.label + ' is required', true); return; }
+        }
+        close(); done = true; resolve(out);
+      } }
+    ]);
+  });
+}
+
+</script>
+<script>
+var SWITCH_LABELS = {
+  gstRegistered: 'GST registered', tdsApplicable: 'TDS returns applicable', pfEsiApplicable: 'PF / ESI applicable',
+  taxAuditApplicable: 'Tax audit applicable', professionalTaxApplicable: 'Professional tax', tdsPayment: 'TDS payment (7th monthly)',
+  gstr9: 'GSTR-9 / 9C', composition: 'Composition scheme', qrmp: 'QRMP (quarterly GST)', adt1: 'ADT-1', dpt3: 'DPT-3'
+};
+var ENTITY_TYPES = ['INDIVIDUAL', 'HUF', 'FIRM', 'LLP', 'AOP', 'BOI', 'TRUST', 'COMPANY'];
+
+// Likely switches for an entity type; the user adjusts them.
+function defaultSwitches(entityType) {
+  var set = MSC.ruleSetFor(entityType);
+  var on = set === 'INDIVIDUAL' ? ['gstRegistered'] : set ? ['gstRegistered', 'tdsApplicable', 'pfEsiApplicable', 'taxAuditApplicable'] : [];
+  var out = {};
+  Object.keys(SWITCH_LABELS).forEach(function (k) { out[k] = on.indexOf(k) >= 0; });
+  return out;
+}
+
+function openClientForm(existing, done) {
+  var c = existing || { pan: '', name: '', email: '', mobile: '', address: '', entityType: '', startMonth: App.today.slice(0, 7), switches: defaultSwitches('INDIVIDUAL') };
+  var f = {};
+  function field(label, el) { return h('label', null, h('span', null, label), el); }
+  f.pan = h('input', { type: 'text', value: c.pan, disabled: !!existing, placeholder: 'ABCDE1234F' });
+  f.name = h('input', { type: 'text', value: c.name });
+  f.email = h('input', { type: 'email', value: c.email });
+  f.mobile = h('input', { type: 'tel', value: c.mobile, placeholder: '98940 71765' });
+  f.address = h('textarea', { rows: 2 }); f.address.value = c.address;
+  f.entityType = h('select', null, [''].concat(ENTITY_TYPES).map(function (t) { return h('option', { value: t, selected: t === c.entityType }, t || '— from PAN —'); }));
+  f.startMonth = h('input', { type: 'month', value: c.startMonth });
+  var boxes = {};
+  var switchBox = h('div', { class: 'switches' }, Object.keys(SWITCH_LABELS).map(function (k) {
+    boxes[k] = h('input', { type: 'checkbox', checked: !!c.switches[k] });
+    return h('label', { class: 'check' }, boxes[k], h('span', null, SWITCH_LABELS[k]));
+  }));
+  function applyDefaults(type) { var d = defaultSwitches(type); Object.keys(boxes).forEach(function (k) { boxes[k].checked = d[k]; }); }
+  f.pan.addEventListener('blur', function () {
+    f.pan.value = MSC.normalizePan(f.pan.value);
+    var t = MSC.entityFromPan(f.pan.value);
+    if (!existing && t && !f.entityType.value) { f.entityType.value = t; applyDefaults(t); }
+  });
+  f.entityType.addEventListener('change', function () { if (!existing) applyDefaults(f.entityType.value || MSC.entityFromPan(f.pan.value)); });
+  var body = h('div', { class: 'form wide' }, field('PAN', f.pan), field('Name', f.name), field('Email', f.email), field('Mobile', f.mobile),
+    field('Address', f.address), field('Entity type (pick LLP for an LLP)', f.entityType), field('Compliance start month', f.startMonth),
+    h('div', { class: 'group' }, h('strong', null, 'Applicable compliances'), switchBox));
+  modal(existing ? 'Edit client' : 'Add client', body, [
+    { label: 'Cancel', onClick: function (close) { close(); } },
+    { label: existing ? 'Save' : (API.mode() === 'local' ? 'Add and open Gmail draft' : 'Add and send welcome'), primary: true, onClick: async function (close) {
+      var sw = {}; Object.keys(boxes).forEach(function (k) { sw[k] = boxes[k].checked; });
+      var payload = { pan: f.pan.value, name: f.name.value, email: f.email.value, mobile: f.mobile.value, address: f.address.value,
+        entityType: f.entityType.value, startMonth: f.startMonth.value, switches: sw };
+      try {
+        var r = await API.callApi(existing ? 'updateClient' : 'saveClient', payload);
+        close();
+        if (!existing && API.mode() === 'local') toast('Client added; Gmail draft opened — press Send');
+        else if (!existing) toast(r.emailSent ? 'Client added; welcome email sent' : 'Client added; welcome email could NOT be sent', !r.emailSent);
+        else toast('Client updated');
+        await App.reload(); done(payload.pan ? MSC.normalizePan(payload.pan) : '');
+      } catch (e) { toast(e.message, true); }
+    } }
+  ]);
+}
+
+Screens.clients = function (root) {
+  var q = '';
+  function draw() {
+    root.textContent = '';
+    var list = App.state.clients.filter(function (c) { return (c.name + ' ' + c.pan).toLowerCase().indexOf(q.toLowerCase()) >= 0; });
+    var search = h('input', { type: 'search', placeholder: 'Search name or PAN', value: q, oninput: function (e) { q = e.target.value; draw(); document.querySelector('input[type=search]').focus(); } });
+    root.append(h('h2', null, 'Clients (' + App.state.clients.length + ')'),
+      h('div', { class: 'bar' }, search, App.isAdmin() ? h('button', { class: 'primary', onclick: function () { openClientForm(null, function () { draw(); }); } }, 'Add client') : null),
+      list.length ? h('table', null, h('thead', null, h('tr', null, ['Name', 'PAN', 'Type', 'Mobile', 'Email'].map(function (t) { return h('th', null, t); }))),
+        h('tbody', null, list.map(function (c) {
+          return h('tr', null, h('td', null, h('a', { href: '#', onclick: function (e) { e.preventDefault(); App.go('client', c.pan); } }, c.name)),
+            h('td', null, c.pan), h('td', null, c.entityType), h('td', null, c.mobile), h('td', null, c.email));
+        }))) : h('p', { class: 'empty' }, 'No clients yet.'));
+  }
+  draw();
+};
+
+Screens.client = function (root, pan) {
+  function draw() {
+    root.textContent = '';
+    var c = App.client(pan);
+    if (!c) return App.go('clients');
+    var rows = MSC.clientRows(App.state.filings, pan);
+    var welcome = MSC.welcomeMessage(c, rows, App.state.rules);
+    root.append(
+      h('button', { onclick: function () { App.go('clients'); } }, '← Clients'),
+      h('h2', null, c.name),
+      h('p', null, c.pan + ' · ' + c.entityType + ' · ' + c.mobile + ' · ' + c.email),
+      h('p', { class: 'hint' }, c.address),
+      h('div', { class: 'bar' },
+        h('button', { onclick: function () { App.whatsapp(c, welcome, null); } }, 'WhatsApp welcome'),
+        h('button', { onclick: function () { Reports.exportClientExcel(c); } }, 'Export Excel'),
+        h('button', { onclick: function () { Reports.exportClientPdf(c); } }, 'Export PDF'),
+        App.isAdmin() ? h('button', { onclick: function () { openClientForm(c, function () { draw(); }); } }, 'Edit') : null,
+        App.isAdmin() ? h('button', { class: 'danger', onclick: function () {
+          modal('Delete client', h('p', null, 'Delete ' + c.name + ' and all their filings? This cannot be undone.'), [
+            { label: 'Cancel', onClick: function (close) { close(); } },
+            { label: 'Delete', primary: true, onClick: async function (close) {
+              try { await API.callApi('deleteClient', { pan: pan }); close(); await App.reload(); App.go('clients'); } catch (e) { toast(e.message, true); }
+            } }]);
+        } }, 'Delete') : null),
+      h('h3', null, 'Filings (FY ' + App.state.fy + ' and the previous year)'), App.filingTable(rows, false, draw));
+  }
+  draw();
+};
+
+</script>
+<script>
+Screens.today = function (root) {
+  function draw() {
+    root.textContent = '';
+    var rows = MSC.todayRows(App.state.filings, App.today);
+    root.append(h('h2', null, 'Due in the next 7 days and overdue'),
+      h('p', { class: 'hint' }, rows.length + ' open filing(s). ● means due within 5 days with documents still missing.'),
+      App.filingTable(rows, true, draw));
+  }
+  draw();
+};
+
+</script>
+<script>
+var GRID_NEXT = { 'Yet to start': 'Under process', 'Under process': 'Completed', 'Completed': 'Yet to start' };
+
+Screens.grid = function (root) {
+  var month = App.today.slice(0, 7);
+  function draw() {
+    root.textContent = '';
+    var g = MSC.monthGrid(App.state.clients, App.state.filings, month);
+    var picker = h('input', { type: 'month', value: month, onchange: function (e) { month = e.target.value || month; draw(); } });
+    root.append(h('h2', null, 'Filings due in a month'), h('label', { class: 'inline' }, 'Month ', picker),
+      h('p', { class: 'hint' }, 'Click a cell to move it Yet to start → Under process → Completed.'));
+    if (!g.columns.length) { root.append(h('p', { class: 'empty' }, 'No filings fall due in this month.')); return; }
+    root.append(h('table', { class: 'grid' },
+      h('thead', null, h('tr', null, [h('th', null, 'Client')].concat(g.columns.map(function (id) { return h('th', null, App.rule(id).name); })))),
+      h('tbody', null, g.rows.map(function (r) {
+        return h('tr', null, h('td', null, r.client.name), g.columns.map(function (id) {
+          var f = r.cells[id];
+          if (!f) return h('td', { class: 'none' }, '–');
+          var cls = 'cell s-' + f.status.replace(/\s+/g, '-').toLowerCase();
+          return h('td', null, h('button', { class: cls, title: fmtDate(f.dueDate), disabled: f.status === 'Not applicable',
+            onclick: async function () { if (await App.changeStatus(f, GRID_NEXT[f.status])) draw(); } }, f.status === 'Not applicable' ? 'N/A' : fmtDate(f.dueDate).slice(0, 5)));
+        }));
+      }))));
+  }
+  draw();
+};
+
+</script>
+<script>
+// Rules whose dates were chosen by the builder, not the user: highlighted for confirmation.
+var UNCONFIRMED_RULES = ['TDS_RETURN', 'PROF_TAX', 'GSTR9', 'CMP08', 'GSTR4', 'QRMP_GSTR1', 'QRMP_GSTR3B', 'ADT1', 'DPT3'];
+
+function dueSummary(rule) {
+  if (rule.due.type === 'monthly') return 'day ' + rule.due.day + ' of month +' + rule.due.monthsAfter;
+  return rule.due.items.map(function (i) { return i.label + ': ' + i.day + '/' + i.month; }).join(', ');
+}
+
+async function editRuleDates(rule, done) {
+  var fields = [], map = [];
+  if (rule.due.type === 'monthly') { fields.push({ name: 'f0', label: 'Day of month', value: String(rule.due.day), required: true }); map.push(rule.due); }
+  else rule.due.items.forEach(function (it, i) {
+    fields.push({ name: 'd' + i, label: it.label + ' — day', value: String(it.day), required: true }, { name: 'm' + i, label: it.label + ' — month (1-12)', value: String(it.month), required: true });
+  });
+  var v = await askForm('Edit dates: ' + rule.name, fields);
+  if (!v) return;
+  if (rule.due.type === 'monthly') rule.due.day = Number(v.f0);
+  else rule.due.items.forEach(function (it, i) { it.day = Number(v['d' + i]); it.month = Number(v['m' + i]); });
+  try { await API.callApi('saveRules', { rules: App.state.rules }); toast('Rule saved. New filings use it; existing rows are unchanged.'); done(); }
+  catch (e) { toast(e.message, true); }
+}
+
+Screens.admin = function (root) {
+  var section = 'rules';
+  async function draw() {
+    root.textContent = '';
+    var tabs = [['rules', 'Rules'], ['checklists', 'Checklists'], ].concat(API.mode() === 'local' ? [] : [['users', 'Users']]).concat([['year', 'New financial year'], ['log', 'Message log']]);
+    root.append(h('h2', null, 'Admin'), h('div', { class: 'bar' }, tabs.map(function (t) {
+      return h('button', { class: section === t[0] ? 'active' : '', onclick: function () { section = t[0]; draw(); } }, t[1]);
+    })));
+    var box = h('div', null); root.append(box);
+    try {
+      if (section === 'rules') {
+        box.append(h('p', { class: 'hint' }, 'Highlighted rules use dates chosen by the builder. Please confirm them against your own practice.'),
+          h('table', null, h('thead', null, h('tr', null, ['Rule', 'Applies to', 'Dates', ''].map(function (t) { return h('th', null, t); }))),
+            h('tbody', null, App.state.rules.map(function (r) {
+              return h('tr', { class: UNCONFIRMED_RULES.indexOf(r.id) >= 0 ? 'unconfirmed' : '' }, h('td', null, r.name), h('td', null, r.sets.join(', ') + (r.switch ? ' · if ' + r.switch : '')),
+                h('td', null, dueSummary(r)), h('td', null, h('button', { onclick: function () { editRuleDates(r, draw); } }, 'Edit')));
+            }))));
+      } else if (section === 'checklists') {
+        var ids = Object.keys(App.state.checklists);
+        var sel = h('select', null, ids.map(function (id) { return h('option', { value: id }, App.rule(id).name + ' (' + id + ')'); }));
+        var ta = h('textarea', { rows: 8 });
+        function load() { ta.value = (App.state.checklists[sel.value] || []).join('\n'); }
+        sel.addEventListener('change', load); load();
+        box.append(h('p', { class: 'hint' }, 'One document per line.'), sel, ta, h('button', { class: 'primary', onclick: async function () {
+          App.state.checklists[sel.value] = ta.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+          try { await API.callApi('saveChecklists', { checklists: App.state.checklists }); toast('Checklist saved'); } catch (e) { toast(e.message, true); }
+        } }, 'Save checklist'));
+      } else if (section === 'users') {
+        var list = await API.callApi('listUsers');
+        box.append(h('table', null, h('thead', null, h('tr', null, ['User', 'Role', ''].map(function (t) { return h('th', null, t); }))),
+          h('tbody', null, list.map(function (u) {
+            return h('tr', null, h('td', null, u.username), h('td', null, u.role), h('td', null, h('button', { class: 'danger', onclick: async function () {
+              try { await API.callApi('deleteUser', { username: u.username }); toast('User removed'); draw(); } catch (e) { toast(e.message, true); }
+            } }, 'Remove')));
+          }))), h('button', { class: 'primary', onclick: async function () {
+          var v = await askForm('Add or update user', [{ name: 'username', label: 'Username', required: true }, { name: 'password', label: 'Password, 8+ characters (blank keeps the current one)', type: 'password' },
+            { name: 'role', label: 'Role', type: 'select', options: ['staff', 'admin'], value: 'staff' }]);
+          if (!v) return;
+          try { await API.callApi('saveUsers', { users: [v] }); toast('User saved'); draw(); } catch (e) { toast(e.message, true); }
+        } }, 'Add or update user'));
+      } else if (section === 'year') {
+        var fy = h('input', { type: 'text', value: MSC.fyLabelFor(App.today).replace(/^(\d{4})-.*/, function (m, y) { var n = Number(y) + 1; return n + '-' + String((n + 1) % 100).padStart(2, '0'); }) });
+        box.append(h('p', { class: 'hint' }, 'Creates filings for every client for the new year (safe to run twice). Format 2027-28.'), fy,
+          h('button', { class: 'primary', onclick: async function () {
+            try { var r = await API.callApi('generateYear', { fy: fy.value.trim() }); toast(r.created + ' filings created'); } catch (e) { toast(e.message, true); }
+          } }, 'Generate'));
+      } else {
+        var log = await API.callApi('listMessageLog');
+        box.append(log.length ? h('table', null, h('thead', null, h('tr', null, ['When', 'By', 'PAN', 'Channel', 'Subject'].map(function (t) { return h('th', null, t); }))),
+          h('tbody', null, log.slice().reverse().map(function (m) { return h('tr', null, [m.timestamp.replace('T', ' ').slice(0, 16), m.user, m.pan, m.channel, m.subject].map(function (x) { return h('td', null, x); })); })))
+          : h('p', { class: 'empty' }, 'No messages yet.'));
+      }
+    } catch (e) { toast(e.message, true); }
+  }
+  draw();
+};
+
+</script>
+<script>
+// Minimal .xlsx writer/reader with no libraries (works from file://). Browser: window.Xlsx; node: module.exports.
+(function (root) {
+  var enc = new TextEncoder(), dec = new TextDecoder();
+
+  var CRC = (function () {
+    var t = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(b) { var c = 0xffffffff; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function unesc(s) {
+    return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+      .replace(/&#x([0-9a-fA-F]+);/g, function (m, h) { return String.fromCodePoint(parseInt(h, 16)); })
+      .replace(/&#(\d+);/g, function (m, d) { return String.fromCodePoint(parseInt(d, 10)); }).replace(/&amp;/g, '&');
+  }
+  function colName(i) { var s = ''; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+  function colIndex(ref) { var letters = ref.replace(/[0-9]/g, ''), n = 0; for (var i = 0; i < letters.length; i++) n = n * 26 + letters.charCodeAt(i) - 64; return n - 1; }
+  function cleanName(n, used) {
+    var s = String(n).replace(/[\\\/?*:\[\]]/g, '-').slice(0, 31) || 'Sheet';
+    var base = s, i = 2;
+    while (used.indexOf(s.toLowerCase()) >= 0) s = base.slice(0, 28) + '-' + i++;
+    used.push(s.toLowerCase());
+    return s;
+  }
+
+  function sheetXml(rows) {
+    var widths = [];
+    rows.forEach(function (r) { r.forEach(function (v, i) { widths[i] = Math.max(widths[i] || 8, Math.min(60, String(v == null ? '' : v).length + 2)); }); });
+    var x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>';
+    if (widths.length) x += '<cols>' + widths.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols>';
+    x += '<sheetData>';
+    rows.forEach(function (r, ri) {
+      x += '<row r="' + (ri + 1) + '">';
+      r.forEach(function (v, ci) {
+        if (v === '' || v == null) return;
+        var ref = colName(ci) + (ri + 1), style = ri === 0 ? ' s="1"' : '';
+        if (typeof v === 'number' && isFinite(v)) x += '<c r="' + ref + '"' + style + '><v>' + v + '</v></c>';
+        else x += '<c r="' + ref + '"' + style + ' t="inlineStr"><is><t xml:space="preserve">' + esc(v) + '</t></is></c>';
+      });
+      x += '</row>';
+    });
+    return x + '</sheetData></worksheet>';
+  }
+
+  function zip(files) {
+    var parts = [], central = [], offset = 0;
+    files.forEach(function (f) {
+      var name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+      var h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true);
+      h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), name, data);
+      var c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+      c.setUint16(12, 0, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true);
+      c.setUint16(28, name.length, true); c.setUint32(42, offset, true);
+      central.push(new Uint8Array(c.buffer), name);
+      offset += 30 + name.length + data.length;
+    });
+    var csize = central.reduce(function (s, p) { return s + p.length; }, 0);
+    var e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, offset, true);
+    var all = parts.concat(central, [new Uint8Array(e.buffer)]);
+    var total = all.reduce(function (s, p) { return s + p.length; }, 0), out = new Uint8Array(total), pos = 0;
+    all.forEach(function (p) { out.set(p, pos); pos += p.length; });
+    return out;
+  }
+
+  function build(sheets) {
+    var used = [], names = sheets.map(function (s) { return cleanName(s.name, used); });
+    var files = [
+      { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>' },
+      { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { name: 'xl/workbook.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+        names.map(function (n, i) { return '<sheet name="' + esc(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>' },
+      { name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
+        '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+      { name: 'xl/styles.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEEF1F6"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>' }
+    ];
+    sheets.forEach(function (s, i) { files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: sheetXml(s.rows) }); });
+    return zip(files);
+  }
+
+  async function inflate(bytes) {
+    var ds = new DecompressionStream('deflate-raw');
+    var w = ds.writable.getWriter(); w.write(bytes); w.close();
+    return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+  }
+
+  async function unzip(bytes) {
+    var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), e = -1;
+    for (var i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+    if (e < 0) throw new Error('Not a valid Excel file');
+    var count = dv.getUint16(e + 10, true), p = dv.getUint32(e + 16, true), out = {};
+    for (var n = 0; n < count; n++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('Not a valid Excel file');
+      var method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
+      var name = dec.decode(bytes.subarray(p + 46, p + 46 + nlen));
+      var lnl = dv.getUint16(lho + 26, true), lxl = dv.getUint16(lho + 28, true), start = lho + 30 + lnl + lxl;
+      var raw = bytes.subarray(start, start + csize);
+      if (/\.(xml|rels)$/.test(name)) out[name] = dec.decode(method === 0 ? raw : await inflate(raw));
+      p += 46 + nlen + xlen + clen;
+    }
+    return out;
+  }
+
+  function textOf(xml) {
+    var s = '', re = /<t(?:\s[^>]*)?>([\s\S]*?)<\/t>|<t\s*\/>/g, m;
+    var body = xml.replace(/<rPh[\s\S]*?<\/rPh>/g, '');
+    while ((m = re.exec(body))) s += unesc(m[1] || '');
+    return s;
+  }
+
+  async function parse(bytes) {
+    var files;
+    try { files = await unzip(bytes); } catch (e) { throw new Error('Not a valid Excel file'); }
+    if (!files['xl/workbook.xml']) throw new Error('Not a valid Excel file');
+    var shared = [], ss = files['xl/sharedStrings.xml'];
+    if (ss) (ss.match(/<si>[\s\S]*?<\/si>|<si\/>/g) || []).forEach(function (si) { shared.push(textOf(si)); });
+    var rels = {};
+    (files['xl/_rels/workbook.xml.rels'] || '').replace(/<Relationship\s[^>]*>/g, function (t) {
+      var id = /Id="([^"]+)"/.exec(t), tg = /Target="([^"]+)"/.exec(t);
+      if (id && tg) rels[id[1]] = tg[1].replace(/^\/?(xl\/)?/, 'xl/');
+    });
+    var result = {};
+    var sheetTags = files['xl/workbook.xml'].match(/<sheet\s[^>]*>/g) || [];
+    sheetTags.forEach(function (t) {
+      var name = unesc(/name="([^"]*)"/.exec(t)[1]), rid = /r:id="([^"]+)"/.exec(t);
+      var xml = rid && files[rels[rid[1]]];
+      if (!xml) return;
+      var rows = [];
+      (xml.match(/<row\b[\s\S]*?<\/row>/g) || []).forEach(function (rowXml) {
+        var rn = Number(/\br="(\d+)"/.exec(rowXml.slice(0, 80))[1]) - 1, row = [];
+        var cre = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, m;
+        while ((m = cre.exec(rowXml))) {
+          var attrs = m[1], inner = m[2] || '', ref = /\br="([A-Z]+\d+)"/.exec(attrs), type = /\bt="([^"]+)"/.exec(attrs);
+          if (!ref) continue;
+          var val = '', v = /<v>([\s\S]*?)<\/v>/.exec(inner);
+          if (type && type[1] === 'inlineStr') val = textOf(inner);
+          else if (type && type[1] === 's') val = v ? shared[Number(v[1])] || '' : '';
+          else if (type && (type[1] === 'str' || type[1] === 'e')) val = v ? unesc(v[1]) : '';
+          else if (type && type[1] === 'b') val = v && v[1] === '1' ? 'TRUE' : 'FALSE';
+          else if (v) val = Number(v[1]);
+          var ci = colIndex(ref[1]); while (row.length < ci) row.push(''); row[ci] = val;
+        }
+        while (rows.length < rn) rows.push([]);
+        rows[rn] = row;
+      });
+      var width = rows.reduce(function (w, r) { return Math.max(w, r.length); }, 0);
+      result[name] = rows.map(function (r) { var c = r.slice(); while (c.length < width) c.push(''); return c; });
+    });
+    return result;
+  }
+
+  function serialToIso(n) { return new Date(Math.round((n - 25569) * 86400000)).toISOString().slice(0, 10); }
+
+  var X = { build: build, parse: parse, serialToIso: serialToIso };
+  if (typeof module !== 'undefined') module.exports = X; else root.Xlsx = X;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+// Dependency-free pseudo-3D charts drawn on <canvas>: extruded stacked columns and a tilted 3D pie.
+var Charts3D = (function () {
+  function shade(hex, f) {
+    var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    function c(v) { return Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)))); }
+    return 'rgb(' + c(r) + ',' + c(g) + ',' + c(b) + ')';
+  }
+  function setup(canvas, w, hgt) {
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = w * dpr; canvas.height = hgt * dpr; canvas.style.width = w + 'px'; canvas.style.height = hgt + 'px';
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, hgt);
+    ctx.font = '12px system-ui, sans-serif';
+    return ctx;
+  }
+  function box(ctx, x, y, w, hgt, dx, dy, color) {
+    if (hgt <= 0) return;
+    ctx.fillStyle = color; ctx.fillRect(x, y, w, hgt);
+    ctx.fillStyle = shade(color, 0.28); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + dx, y - dy); ctx.lineTo(x + w + dx, y - dy); ctx.lineTo(x + w, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = shade(color, -0.28); ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x + w + dx, y - dy); ctx.lineTo(x + w + dx, y - dy + hgt); ctx.lineTo(x + w, y + hgt); ctx.closePath(); ctx.fill();
+  }
+
+  // categories: [label]; series: [{name,color,values:[n]}] stacked; options: {width,height,max,suffix}
+  function columns(canvas, categories, series, o) {
+    o = o || {};
+    var W = Math.max(categories.length * 64 + 90, o.width || 560), H = o.height || 300;
+    var ctx = setup(canvas, W, H);
+    var left = 40, bottom = 58, top = 22, depth = 14;
+    var totals = categories.map(function (c, i) { return series.reduce(function (s, x) { return s + (x.values[i] || 0); }, 0); });
+    var max = o.max || Math.max.apply(null, totals.concat([1]));
+    var plotH = H - bottom - top - depth, slot = (W - left - 20 - depth) / Math.max(categories.length, 1), bw = Math.min(40, slot * 0.6);
+    ctx.strokeStyle = '#dde1e8'; ctx.fillStyle = '#5b6675'; ctx.textAlign = 'right';
+    for (var g = 0; g <= 4; g++) {
+      var y = H - bottom - (plotH * g) / 4;
+      ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(W - 20, y); ctx.stroke();
+      ctx.fillText(String(Math.round((max * g) / 4)) + (o.suffix || ''), left - 6, y + 4);
+    }
+    categories.forEach(function (cat, i) {
+      var x = left + slot * i + (slot - bw) / 2, yb = H - bottom, acc = 0, last = -1;
+      series.forEach(function (s, k) { if ((s.values[i] || 0) > 0) last = k; });
+      series.forEach(function (s, k) {
+        var v = s.values[i] || 0; if (!v) return;
+        var hgt = (v / max) * plotH;
+        box(ctx, x, yb - acc - hgt, bw, hgt, depth * (k === last ? 1 : 0.0001) || 0, depth * (k === last ? 1 : 0.0001), s.color);
+        if (hgt > 14) { ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(String(v), x + bw / 2, yb - acc - hgt / 2 + 4); }
+        acc += hgt;
+      });
+      ctx.fillStyle = '#1d2733'; ctx.textAlign = 'center';
+      ctx.save(); ctx.translate(x + bw / 2, H - bottom + 14); ctx.rotate(categories.length > 6 ? -0.5 : 0); ctx.textAlign = categories.length > 6 ? 'right' : 'center';
+      ctx.fillText(cat, 0, 0); ctx.restore();
+    });
+  }
+
+  // slices: [{label,value,color}]
+  function pie(canvas, slices, o) {
+    o = o || {};
+    var W = o.width || 360, H = o.height || 270, ctx = setup(canvas, W, H);
+    var total = slices.reduce(function (s, x) { return s + x.value; }, 0);
+    var cx = W / 2, cy = H / 2 - 12, rx = W * 0.34, ry = rx * 0.5, th = 26;
+    if (!total) { ctx.fillStyle = '#5b6675'; ctx.textAlign = 'center'; ctx.fillText('No data', cx, cy); return; }
+    var a = -Math.PI / 2, arcs = [];
+    slices.forEach(function (s) { if (!s.value) return; var sweep = (s.value / total) * Math.PI * 2; arcs.push({ s: s, a0: a, a1: a + sweep }); a += sweep; });
+    function pt(ang, yoff) { return [cx + rx * Math.cos(ang), cy + ry * Math.sin(ang) + (yoff || 0)]; }
+    // side walls on the visible (lower) half, nearest drawn last
+    var walls = [];
+    arcs.forEach(function (arc) {
+      var from = Math.max(arc.a0, 0), to = Math.min(arc.a1, Math.PI);
+      [[arc.a0, arc.a1]].forEach(function (r) {
+        for (var k = -2; k <= 2; k++) {
+          var lo = Math.max(r[0], 0 + k * Math.PI * 2), hi = Math.min(r[1], Math.PI + k * Math.PI * 2);
+          if (hi > lo) walls.push({ s: arc.s, lo: lo, hi: hi, mid: (lo + hi) / 2 - k * Math.PI * 2 });
+        }
+      });
+      void from; void to;
+    });
+    walls.sort(function (p, q) { return Math.abs(q.mid - Math.PI / 2) - Math.abs(p.mid - Math.PI / 2); });
+    walls.forEach(function (w) {
+      ctx.fillStyle = shade(w.s.color, -0.3); ctx.beginPath();
+      var steps = Math.max(6, Math.ceil((w.hi - w.lo) * 20)), i, p;
+      p = pt(w.lo, 0); ctx.moveTo(p[0], p[1]);
+      for (i = 1; i <= steps; i++) { p = pt(w.lo + ((w.hi - w.lo) * i) / steps, 0); ctx.lineTo(p[0], p[1]); }
+      for (i = steps; i >= 0; i--) { p = pt(w.lo + ((w.hi - w.lo) * i) / steps, th); ctx.lineTo(p[0], p[1]); }
+      ctx.closePath(); ctx.fill();
+    });
+    arcs.forEach(function (arc) {
+      ctx.fillStyle = arc.s.color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, cy);
+      var steps = Math.max(6, Math.ceil((arc.a1 - arc.a0) * 20)), i, p;
+      for (i = 0; i <= steps; i++) { p = pt(arc.a0 + ((arc.a1 - arc.a0) * i) / steps, 0); ctx.lineTo(p[0], p[1]); }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      var mid = (arc.a0 + arc.a1) / 2, lp = [cx + rx * 0.62 * Math.cos(mid), cy + ry * 0.62 * Math.sin(mid)];
+      if (arc.s.value / total > 0.06) { ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.fillText(String(arc.s.value), lp[0], lp[1] + 4); ctx.font = '12px system-ui, sans-serif'; }
+    });
+  }
+
+  function legend(items) {
+    return items.map(function (i) { return { label: i.label || i.name, color: i.color }; });
+  }
+  return { columns: columns, pie: pie, legend: legend, shade: shade };
+})();
+
+</script>
+<script>
+// Excel / PDF export and Excel import. PDF = a clean print view: choose "Save as PDF" in the print dialog.
+var Reports = (function () {
+  function download(name, bytes, mime) {
+    var url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    var a = h('a', { href: url, download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  var XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  function stamp() { return App.today; }
+
+  function exportAllExcel() {
+    var sheets = MSC.allSheets(App.state.clients, App.state.filings, App.state.rules, App.today);
+    download('all-clients-' + stamp() + '.xlsx', Xlsx.build(sheets), XLSX_MIME);
+    toast('Excel downloaded');
+  }
+  function exportClientExcel(c) {
+    var sheets = MSC.clientSheets(c, App.state.filings, App.state.rules, App.today);
+    download('client-' + c.pan + '-' + stamp() + '.xlsx', Xlsx.build(sheets), XLSX_MIME);
+    toast('Excel downloaded');
+  }
+  function templateExcel() {
+    var sheets = MSC.allSheets([], [], App.state.rules, App.today).filter(function (s) { return s.name !== 'Summary'; });
+    sheets[0].rows.push(['ABCPM1234F', 'Sample Client', 'sample@example.com', '9894071765', 'Coimbatore', 'INDIVIDUAL', App.today.slice(0, 7), 'Y']);
+    download('client-import-template.xlsx', Xlsx.build(sheets), XLSX_MIME);
+  }
+
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function table(rows) {
+    return '<table><thead><tr>' + rows[0].map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.slice(1).map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td class="s-' + esc(String(c).toLowerCase().replace(/\s+/g, '-')) + '">' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+  }
+  function printWindow(title, body) {
+    var w = window.open('', '_blank');
+    if (!w) { toast('Allow pop-ups for this page, then try again', true); return; }
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' +
+      '@page{size:A4 landscape;margin:12mm}body{font:11px/1.4 system-ui,Segoe UI,sans-serif;color:#1d2733}h1{font-size:18px;color:#0f2a4a;margin:0}h2{font-size:14px;color:#0f2a4a;margin:16px 0 6px}' +
+      '.sub{color:#5b6675;margin:2px 0 10px}table{border-collapse:collapse;width:100%;margin-bottom:10px}th,td{border:1px solid #c9ced8;padding:3px 6px;text-align:left;vertical-align:top}th{background:#eef1f6}' +
+      '.s-completed{color:#2e7d4f;font-weight:600}.s-under-process{color:#b57400;font-weight:600}tr{page-break-inside:avoid}.bar{margin:10px 0}button{padding:6px 14px}@media print{.bar{display:none}}' +
+      '</style></head><body><div class="bar"><button onclick="window.print()">Print / Save as PDF</button></div>' + body +
+      '<p class="sub">' + esc(MSC.SIGNATURE) + '</p></body></html>');
+    w.document.close();
+    setTimeout(function () { try { w.focus(); w.print(); } catch (e) { /* user can press the button */ } }, 400);
+  }
+  var FILING_PDF_HEAD = ['Client', 'Compliance', 'Period', 'Due date', 'Status', 'Filed on', 'ARN'];
+  function pdfFilingRows(rows) {
+    return [FILING_PDF_HEAD].concat(rows.slice(1).map(function (r) { return [r[2], r[3], r[4], fmtDate(r[6]), r[7], fmtDate(r[8]), r[9]]; }));
+  }
+  function exportAllPdf() {
+    var sh = MSC.allSheets(App.state.clients, App.state.filings, App.state.rules, App.today);
+    printWindow('All clients report', '<h1>MS Associates — Client compliance report</h1><div class="sub">As on ' + esc(fmtDate(App.today)) + '</div>' +
+      '<h2>Summary</h2>' + table(sh[0].rows) + '<h2>Filings</h2>' + table(pdfFilingRows(sh[2].rows)));
+  }
+  function exportClientPdf(c) {
+    var sh = MSC.clientSheets(c, App.state.filings, App.state.rules, App.today);
+    var open = App.state.filings.filter(function (f) { return f.pan === c.pan && f.status !== 'Completed' && f.status !== 'Not applicable'; }).length;
+    printWindow('Client report ' + c.pan, '<h1>' + esc(c.name) + '</h1><div class="sub">' + esc(c.pan + ' · ' + c.entityType + ' · ' + c.mobile + ' · ' + c.email) +
+      '<br>' + esc(c.address) + '<br>As on ' + esc(fmtDate(App.today)) + ' — ' + open + ' open filing(s)</div><h2>Filings</h2>' + table(pdfFilingRows(sh[1].rows)));
+  }
+
+  // ---- import ----
+  async function runImport(file) {
+    var sheets;
+    try { sheets = await Xlsx.parse(new Uint8Array(await file.arrayBuffer())); } catch (e) { toast(e.message, true); return; }
+    var plan = MSC.planImport(sheets, App.state.clients, App.state.filings, App.today.slice(0, 7));
+    if (plan.problem) { toast(plan.problem, true); return; }
+    var body = h('div', null,
+      h('p', null, plan.clients.length + ' new client(s) to add (no welcome email or draft will be sent), ' + plan.filingUpdates.length + ' filing update(s), ' +
+        plan.existing + ' client(s) already present, ' + plan.skipped.length + ' row(s) skipped.'),
+      plan.skipped.length ? h('ul', { class: 'hint' }, plan.skipped.slice(0, 8).map(function (s) { return h('li', null, s.sheet + ' row ' + s.row + ': ' + s.reason); })) : null,
+      plan.skipped.length > 8 ? h('p', { class: 'hint' }, '…and ' + (plan.skipped.length - 8) + ' more') : null);
+    if (!plan.clients.length && !plan.filingUpdates.length) { modal('Import from Excel', body, [{ label: 'Close', onClick: function (c) { c(); } }]); return; }
+    modal('Import from Excel', body, [
+      { label: 'Cancel', onClick: function (c) { c(); } },
+      { label: 'Import', primary: true, onClick: async function (close) {
+        close();
+        var added = 0, updated = 0, failed = [];
+        for (var i = 0; i < plan.clients.length; i++) {
+          var c = plan.clients[i], row = c._row; delete c._row; c.skipWelcome = true;
+          try { await API.callApi('saveClient', c); added++; } catch (e) { failed.push('Clients row ' + row + ': ' + e.message); }
+        }
+        if (added) await App.reload();
+        for (var j = 0; j < plan.filingUpdates.length; j++) {
+          try { await API.callApi('updateFiling', plan.filingUpdates[j]); updated++; } catch (e) { failed.push('Filing ' + plan.filingUpdates[j].id + ': ' + e.message); }
+        }
+        await App.reload();
+        App.render();
+        if (failed.length) modal('Import finished with problems', h('div', null, h('p', null, added + ' client(s) added, ' + updated + ' filing(s) updated, ' + failed.length + ' failed:'),
+          h('ul', { class: 'hint' }, failed.slice(0, 12).map(function (m) { return h('li', null, m); }))), [{ label: 'Close', primary: true, onClick: function (c) { c(); } }]);
+        else toast('Imported: ' + added + ' client(s) added, ' + updated + ' filing(s) updated');
+      } }]);
+  }
+
+  return { exportAllExcel: exportAllExcel, exportClientExcel: exportClientExcel, exportAllPdf: exportAllPdf, exportClientPdf: exportClientPdf, templateExcel: templateExcel, runImport: runImport, download: download };
+})();
+
+</script>
+<script>
+Screens.dashboard = function (root) {
+  var COLORS = { 'Yet to start': '#8b95a5', 'Under process': '#e0a21a', Completed: '#2e9b5f' };
+  var st = MSC.dashboardStats(App.state.filings, App.state.clients, App.state.rules, App.today);
+  function tile(label, value, cls) { return h('div', { class: 'tile ' + (cls || '') }, h('div', { class: 'tv' }, String(value)), h('div', { class: 'tl' }, label)); }
+  function legend(items) {
+    return h('div', { class: 'legend' }, items.map(function (i) { return h('span', null, h('i', { style: 'background:' + i.color }), i.label); }));
+  }
+  function card(title, canvas, leg) { return h('section', { class: 'card3d' }, h('h3', null, title), h('div', { class: 'cw' }, canvas), leg); }
+
+  root.textContent = '';
+  root.append(h('h2', null, 'Dashboard'),
+    h('p', { class: 'hint' }, 'FY ' + App.state.fy + ' and the previous year, as on ' + fmtDate(App.today) + '. “Not applicable” filings are left out.'),
+    h('div', { class: 'tiles' }, tile('Clients', st.clients), tile('Filings tracked', st.total), tile('Completed', st.byStatus.Completed + ' (' + st.completionPct + '%)', 'good'),
+      tile('Overdue', st.overdue, st.overdue ? 'bad' : ''), tile('Due in next 30 days', st.dueNext30, 'warn')));
+  if (!st.total) { root.append(h('p', { class: 'empty' }, 'No filings yet. Add a client to see charts.')); return; }
+
+  var pieC = h('canvas'), monthC = h('canvas'), ruleC = h('canvas'), clientC = h('canvas');
+  var statuses = Object.keys(COLORS);
+  var statusLegend = statuses.map(function (s) { return { label: s, color: COLORS[s] }; });
+  root.append(h('div', { class: 'grid3d' },
+    card('Status of all filings', pieC, legend(statuses.map(function (s) { return { label: s + ' (' + st.byStatus[s] + ')', color: COLORS[s] }; }))),
+    card('Filings due, month by month', monthC, legend(statusLegend)),
+    card('By compliance', ruleC, legend([{ label: 'Open', color: '#e0a21a' }, { label: 'Completed', color: '#2e9b5f' }])),
+    card('Client completion % (lowest first)', clientC, legend([{ label: 'Completed %', color: '#2e6fb0' }]))));
+
+  Charts3D.pie(pieC, statuses.map(function (s) { return { label: s, value: st.byStatus[s], color: COLORS[s] }; }));
+  Charts3D.columns(monthC, st.byMonth.map(function (m) { return m.month.slice(5) + '/' + m.month.slice(2, 4); }),
+    statuses.map(function (s) { return { name: s, color: COLORS[s], values: st.byMonth.map(function (m) { return m[s] || 0; }) }; }));
+  var rules = st.byRule.slice(0, 12);
+  Charts3D.columns(ruleC, rules.map(function (r) { return r.ruleId; }), [
+    { name: 'Open', color: '#e0a21a', values: rules.map(function (r) { return r.open; }) },
+    { name: 'Completed', color: '#2e9b5f', values: rules.map(function (r) { return r.done; }) }]);
+  var cl = st.byClient.slice(0, 10);
+  Charts3D.columns(clientC, cl.map(function (c) { return c.name.slice(0, 12); }), [{ name: 'Completed %', color: '#2e6fb0', values: cl.map(function (c) { return c.pct; }) }], { max: 100, suffix: '%' });
+
+  var late = App.state.filings.filter(function (f) { return f.status !== 'Completed' && f.status !== 'Not applicable' && f.dueDate < App.today; }).sort(function (a, b) { return a.dueDate < b.dueDate ? -1 : 1; }).slice(0, 10);
+  if (late.length) root.append(h('h3', null, 'Overdue — oldest first'), h('table', null,
+    h('thead', null, h('tr', null, ['Client', 'Compliance', 'Due', 'Status'].map(function (t) { return h('th', null, t); }))),
+    h('tbody', null, late.map(function (f) {
+      var c = App.client(f.pan) || { name: f.pan };
+      return h('tr', { class: 'overdue' }, h('td', null, c.name), h('td', null, App.rule(f.ruleId).name), h('td', null, fmtDate(f.dueDate)), h('td', null, f.status));
+    }))));
+};
+
+Screens.reports = function (root) {
+  var picker = h('select', null, App.state.clients.map(function (c) { return h('option', { value: c.pan }, c.name + ' — ' + c.pan); }));
+  var fileInput = h('input', { type: 'file', accept: '.xlsx', style: 'display:none', onchange: function () { var f = fileInput.files[0]; fileInput.value = ''; if (f) Reports.runImport(f); } });
+  function sel() { return App.client(picker.value); }
+  root.textContent = '';
+  root.append(h('h2', null, 'Reports — export and import'),
+    h('h3', null, 'All clients'),
+    h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: Reports.exportAllExcel }, 'Export all clients — Excel'),
+      h('button', { onclick: Reports.exportAllPdf }, 'Export all clients — PDF')),
+    h('h3', null, 'Single client'),
+    App.state.clients.length ? h('div', { class: 'bar' }, h('div', { style: 'min-width:260px' }, picker),
+      h('button', { class: 'primary', onclick: function () { if (sel()) Reports.exportClientExcel(sel()); } }, 'Excel'),
+      h('button', { onclick: function () { if (sel()) Reports.exportClientPdf(sel()); } }, 'PDF')) : h('p', { class: 'empty' }, 'No clients yet.'),
+    h('h3', null, 'Import from Excel'),
+    h('p', { class: 'hint' }, 'Use a file exported from here (edit it in Excel and import it back) or the blank template. New PANs on the Clients sheet are added without sending any welcome message. ' +
+      'On the Filings sheet, rows are matched by Filing ID and the Status, Due date, Filing date, ARN and Remarks columns are updated. Nothing is ever deleted.'),
+    h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: function () { fileInput.click(); } }, 'Choose Excel file…'),
+      h('button', { onclick: Reports.templateExcel }, 'Download blank template'), fileInput),
+    h('p', { class: 'hint' }, 'PDF opens a print view — in the print dialog choose “Save as PDF”.'));
+};
+
+</script>
+<script>
+function downloadText(filename, text) {
+  var a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: filename });
+  document.body.append(a); a.click(); a.remove();
+}
+
+Screens.settings = function (root) {
+  var s = API.settings();
+  var mode = h('select', null, [['local', 'Local — data stays in this browser'], ['google', 'Google Sheet — shared, via Apps Script']].map(function (o) {
+    return h('option', { value: o[0], selected: o[0] === s.mode }, o[1]);
+  }));
+  var url = h('input', { type: 'url', value: s.apiUrl, placeholder: 'https://script.google.com/macros/s/.../exec' });
+  var wa = h('select', null, [['auto', 'Automatic (Windows / browser decides)'], ['web', 'WhatsApp Web (browser)'], ['desktop', 'Installed WhatsApp app']].map(function (o) {
+    return h('option', { value: o[0], selected: o[0] === s.whatsapp }, o[1]);
+  }));
+  root.textContent = '';
+  root.append(h('h2', null, 'Settings'),
+    h('div', { class: 'form' },
+      h('label', null, h('span', null, 'Where is the data kept?'), mode),
+      h('label', null, h('span', null, 'Apps Script web-app URL (Google Sheet mode)'), url),
+      h('label', null, h('span', null, 'Open WhatsApp messages in'), wa),
+      h('div', { class: 'bar' }, h('button', { class: 'primary', onclick: function () {
+        try { API.saveSettings({ mode: mode.value, apiUrl: url.value.trim(), whatsapp: wa.value }); } catch (e) { toast(e.message, true); return; }
+        toast('Settings saved'); setTimeout(function () { location.reload(); }, 400);
+      } }, 'Save settings'))));
+  if (API.storageBlocked()) root.append(h('p', { class: 'hint' }, 'Browser storage is blocked here: settings and Local-mode data will not be kept after you close the page.'));
+  if (s.mode === 'local') {
+    root.append(h('h3', null, 'Backup (Local mode)'),
+      h('p', { class: 'hint' }, 'Your data lives only in this browser. Clearing browsing data deletes it, so export a backup regularly.'),
+      h('div', { class: 'bar' },
+        h('button', { onclick: function () {
+          downloadText('compliance-tracker-backup-' + App.today + '.json', API.exportData());
+          toast('Backup downloaded');
+        } }, 'Export backup'),
+        h('button', { onclick: function () {
+          var input = h('input', { type: 'file', accept: '.json,application/json', onchange: function () {
+            var f = input.files[0]; if (!f) return;
+            var reader = new FileReader();
+            reader.onload = function () {
+              modal('Import backup', h('p', null, 'This replaces ALL data in this browser with the backup. Continue?'), [
+                { label: 'Cancel', onClick: function (close) { close(); } },
+                { label: 'Replace data', primary: true, onClick: function (close) {
+                  try { API.importData(String(reader.result)); close(); toast('Backup imported'); setTimeout(function () { location.reload(); }, 400); }
+                  catch (e) { close(); toast(e.message, true); }
+                } }]);
+            };
+            reader.readAsText(f);
+          } });
+          input.click();
+        } }, 'Import backup')));
+  }
+};
+
+</script>
+<script>
+// App shell: session, navigation, shared state and actions used by several screens.
+// (Screens is declared in ui.js so every screen file can register itself)
+var App = {
+  state: { clients: [], filings: [], rules: [], checklists: {}, fy: '' },
+  user: null,
+  today: new Date(new Date().getTime() + 330 * 60000).toISOString().slice(0, 10),
+  screen: 'today', arg: null,
+
+  isAdmin: function () { return !!App.user && App.user.role === 'admin'; },
+  rule: function (id) { return App.state.rules.filter(function (r) { return r.id === id; })[0] || { id: id, name: id, due: { type: 'dates' } }; },
+  client: function (pan) { return App.state.clients.filter(function (c) { return c.pan === pan; })[0]; },
+  fyNow: function () { return MSC.fyLabelFor(App.today); },
+
+  reload: async function () {
+    // Current AND previous year: last year's annual filings and March returns fall due in the new year.
+    var fys = MSC.fysToLoad(App.today);
+    App.state.fy = fys[0];
+    var r = await Promise.all([
+      API.callApi('listClients'), API.callApi('getRules'), API.callApi('getChecklists')
+    ].concat(fys.map(function (fy) { return API.callApi('listFilings', { fy: fy }); })));
+    App.state.clients = r[0]; App.state.rules = r[1]; App.state.checklists = r[2];
+    App.state.filings = [].concat.apply([], r.slice(3));
+  },
+
+  go: function (screen, arg) { App.screen = screen; App.arg = arg || null; App.render(); },
+
+  // Status change with the Completed prompt (filing date + ARN).
+  changeStatus: async function (f, status) {
+    var patch = { id: f.id, fy: f.fy, status: status };
+    if (status === 'Completed') {
+      var v = await askForm('Mark completed', [
+        { name: 'filingDate', label: 'Filing date', type: 'date', value: App.today, required: true },
+        { name: 'arn', label: 'ARN / acknowledgement no.', value: f.arn, required: true }
+      ], 'Mark completed');
+      if (!v) return false;
+      patch.filingDate = v.filingDate; patch.arn = v.arn;
+    }
+    try {
+      await API.callApi('updateFiling', patch);
+      Object.assign(f, patch);
+      return true;
+    } catch (e) { toast(e.message, true); return false; }
+  },
+
+  openDocs: function (f, done) {
+    var items = App.state.checklists[f.ruleId] || [];
+    if (!items.length) { toast('No document checklist for this compliance'); return; }
+    var boxes = items.map(function (it) { return h('input', { type: 'checkbox', checked: f.docsReceived.indexOf(it) >= 0 }); });
+    var body = h('div', { class: 'form' }, items.map(function (it, i) { return h('label', { class: 'check' }, boxes[i], h('span', null, it)); }));
+    modal('Documents received', body, [
+      { label: 'Cancel', onClick: function (c) { c(); } },
+      { label: 'Save', primary: true, onClick: async function (c) {
+        var got = items.filter(function (it, i) { return boxes[i].checked; });
+        try { await API.callApi('updateFiling', { id: f.id, fy: f.fy, docsReceived: got }); f.docsReceived = got; c(); done(); }
+        catch (e) { toast(e.message, true); }
+      } }
+    ]);
+  },
+
+  editDue: async function (f, done) {
+    var v = await askForm('Edit due date', [{ name: 'dueDate', label: 'Due date', type: 'date', value: f.dueDate, required: true }]);
+    if (!v) return;
+    try { await API.callApi('updateFiling', { id: f.id, fy: f.fy, dueDate: v.dueDate }); f.dueDate = v.dueDate; done(); }
+    catch (e) { toast(e.message, true); }
+  },
+
+  // WhatsApp must open synchronously in the click handler (popup blockers).
+  whatsapp: function (client, message, f) {
+    var link, target = API.settings().whatsapp;
+    try { link = MSC.waLink(client.mobile, message.body, target); } catch (e) { toast(e.message, true); return; }
+    if (target === 'desktop') window.location.href = link; else window.open(link, '_blank', 'noopener');
+    if (f) API.callApi('logWhatsApp', { id: f.id, fy: f.fy, subject: message.subject }).catch(function () {});
+  },
+
+  askData: function (f, channel) {
+    var c = App.client(f.pan), rule = App.rule(f.ruleId);
+    var m = MSC.askDataMessage(c, f, rule, App.state.checklists);
+    if (channel === 'whatsapp') return App.whatsapp(c, m, f);
+    API.callApi('sendAskDataEmail', { id: f.id, fy: f.fy }).then(function () {
+      toast(API.mode() === 'local' ? 'Gmail draft opened — press Send' : 'Email sent to ' + c.email);
+    }, function (e) { toast(e.message, true); });
+  },
+
+  // Table of filing rows shared by the Today and Client screens.
+  filingTable: function (rows, showClient, rerender) {
+    if (!rows.length) return h('p', { class: 'empty' }, 'Nothing to show.');
+    return h('table', null,
+      h('thead', null, h('tr', null, [showClient ? h('th', null, 'Client') : null, h('th', null, 'Compliance'), h('th', null, 'Period'),
+        h('th', null, 'Due'), h('th', null, 'Status'), h('th', null, 'Actions')])),
+      h('tbody', null, rows.map(function (f) {
+        var c = App.client(f.pan) || { name: f.pan };
+        var overdue = f.dueDate < App.today && f.status !== 'Completed' && f.status !== 'Not applicable';
+        var flag = MSC.isRedFlag(f, App.state.checklists, App.today);
+        var sel = h('select', { class: 'status s-' + f.status.replace(/\s+/g, '-').toLowerCase(), disabled: f.status === 'Not applicable',
+          onchange: async function (e) { var ok = await App.changeStatus(f, e.target.value); if (!ok) { e.target.value = f.status; } rerender(); } },
+          (f.status === 'Not applicable' ? ['Not applicable'] : ['Yet to start', 'Under process', 'Completed']).map(function (s) { return h('option', { value: s, selected: s === f.status }, s); }));
+        return h('tr', { class: overdue ? 'overdue' : '' },
+          showClient ? h('td', null, h('a', { href: '#', onclick: function (e) { e.preventDefault(); App.go('client', f.pan); } }, c.name)) : null,
+          h('td', null, App.rule(f.ruleId).name), h('td', null, f.period.replace(f.fy + ':', '')),
+          h('td', null, fmtDate(f.dueDate), flag ? h('span', { class: 'flag', title: 'Due soon and documents missing' }, ' ●') : null),
+          h('td', null, sel),
+          h('td', { class: 'row-actions' },
+            h('button', { onclick: function () { App.askData(f, 'whatsapp'); } }, 'WhatsApp'),
+            h('button', { onclick: function () { App.askData(f, 'email'); } }, 'Email'),
+            h('button', { onclick: function () { App.openDocs(f, rerender); } }, 'Docs'),
+            App.isAdmin() ? h('button', { onclick: function () { App.editDue(f, rerender); } }, 'Due') : null));
+      })));
+  },
+
+  render: function () {
+    var root = document.getElementById('app');
+    root.textContent = '';
+    if (!App.user) {
+      if (App.screen !== 'settings') return App.renderLogin(root);
+      var box = h('main', { id: 'main' }, h('button', { onclick: function () { App.screen = 'today'; App.render(); } }, '← Back to sign in'));
+      root.append(box); var inner = h('div', null); box.append(inner); return Screens.settings(inner);
+    }
+    var local = API.mode() === 'local';
+    var tabs = [['today', 'Today'], ['dashboard', 'Dashboard'], ['clients', 'Clients'], ['grid', 'Month grid'], ['reports', 'Reports']].concat(App.isAdmin() ? [['admin', 'Admin']] : []).concat([['settings', 'Settings']]);
+    var main = h('main', { id: 'main' });
+    root.append(
+      h('header', null, h('strong', null, 'MS Associates — Compliance Tracker'),
+        h('nav', null, tabs.map(function (t) {
+          return h('button', { class: App.screen === t[0] || (App.screen === 'client' && t[0] === 'clients') ? 'active' : '', onclick: function () { App.go(t[0]); } }, t[1]);
+        })),
+        h('span', { class: 'who' }, local ? 'Local mode ' : App.user.username + ' (' + App.user.role + ') ',
+          local ? null : h('button', { onclick: function () { API.callApi('logout').catch(function () {}).then(function () { API.setSession(null); App.user = null; App.render(); }); } }, 'Sign out'))),
+      main);
+    var fn = Screens[App.screen];
+    fn(main, App.arg);
+  },
+
+  renderLogin: function (root) {
+    var u = h('input', { type: 'text', autocomplete: 'username' }), p = h('input', { type: 'password', autocomplete: 'current-password' });
+    async function submit() {
+      try {
+        var s = await API.callApi('login', { username: u.value.trim(), password: p.value });
+        API.setSession(s); App.user = { username: s.username, role: s.role };
+        await App.reload(); App.go('today');
+      } catch (e) { toast(e.message, true); }
+    }
+    p.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+    root.append(h('div', { class: 'login' }, h('h2', null, 'MS Associates'), h('p', null, 'Compliance Tracker'),
+      h('label', null, h('span', null, 'Username'), u), h('label', null, h('span', null, 'Password'), p),
+      h('button', { class: 'primary', onclick: submit }, 'Sign in'),
+      h('button', { onclick: function () { App.screen = 'settings'; App.render(); } }, 'Settings')));
+  },
+
+  start: async function () {
+    var s = API.session();
+    if (s) {
+      App.user = { username: s.username, role: s.role };
+      try { await App.reload(); } catch (e) { API.setSession(null); App.user = null; }
+    }
+    App.render();
+  }
+};
+document.addEventListener('DOMContentLoaded', App.start);
+
+</script>
+</body>
+</html>
