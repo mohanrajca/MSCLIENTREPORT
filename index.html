@@ -590,7 +590,7 @@ function rpText(v) {
 }
 
 function planImport(sheets, existingClients, existingFilings, defaultMonth) {
-  const plan = { clients: [], filingUpdates: [], skipped: [], existing: 0, problem: '' };
+  const plan = { clients: [], filingUpdates: [], skipped: [], existing: 0, problem: '', missingFys: [] };
   const clientRowsIn = sheets.Clients || sheets.Client, filingRowsIn = sheets.Filings;
   if (!clientRowsIn && !filingRowsIn) { plan.problem = 'No "Clients" or "Filings" sheet found in this file.'; return plan; }
   const have = {};
@@ -623,7 +623,12 @@ function planImport(sheets, existingClients, existingFilings, defaultMonth) {
       if (!row.some((v) => rpText(v) !== '')) return;
       const id = rpText(rpCell(row, map, 'Filing ID')), cur = byId[id], at = { sheet: 'Filings', row: i + 2 };
       if (!id) return;
-      if (!cur) { plan.skipped.push(Object.assign({ reason: 'Filing ID not found: ' + id }, at)); return; }
+      if (!cur) {
+        const fyIn = rpText(rpCell(row, map, 'FY'));
+        if (/^\d{4}-\d{2}$/.test(fyIn) && plan.missingFys.indexOf(fyIn) < 0 && !existingFilings.some((x) => x.fy === fyIn)) plan.missingFys.push(fyIn);
+        plan.skipped.push(Object.assign({ reason: 'Filing ID not found: ' + id }, at));
+        return;
+      }
       if (done[id]) { plan.skipped.push(Object.assign({ reason: 'Filing ID repeated in file: ' + id }, at)); return; }
       const status = rpText(rpCell(row, map, 'Status')) || cur.status;
       if (RP_STATUSES.concat(['Not applicable']).indexOf(status) < 0) { plan.skipped.push(Object.assign({ reason: 'Invalid status "' + status + '"' }, at)); return; }
@@ -638,6 +643,10 @@ function planImport(sheets, existingClients, existingFilings, defaultMonth) {
       if (next.filingDate && !/^\d{4}-\d{2}-\d{2}$/.test(next.filingDate)) { plan.skipped.push(Object.assign({ reason: 'Invalid filing date' }, at)); return; }
       if (status === 'Completed' && (!next.filingDate || !next.arn)) { plan.skipped.push(Object.assign({ reason: 'Completed needs filing date and ARN' }, at)); return; }
       const patch = { id, fy: cur.fy };
+      if (map['documents received'] !== undefined) {
+        const docs = rpText(rpCell(row, map, 'Documents received')).split(';').map((x) => x.trim()).filter(Boolean);
+        if (docs.join('\n') !== (cur.docsReceived || []).join('\n')) patch.docsReceived = docs;
+      }
       ['status', 'filingDate', 'arn', 'remarks', 'dueDate'].forEach((k) => { if (next[k] !== cur[k] && !(k !== 'status' && next[k] === '' && !cur[k])) patch[k] = next[k]; });
       done[id] = true;
       if (Object.keys(patch).length > 2) plan.filingUpdates.push(patch);
@@ -1387,6 +1396,19 @@ function mailWelcome(client, filings, rules, user) {
   var storageBlocked = false;
   try { storage = window.localStorage; storage.getItem('msc_probe'); } catch (e) { storage = memoryStorage(); storageBlocked = true; }
 
+  // A link like  .../index.html#api=https://script.google.com/macros/s/XXX/exec  sets up Google Sheet mode on that device.
+  (function applyLinkSetup() {
+    try {
+      var m = /[#&]api=([^&]+)/.exec(window.location.hash || '');
+      if (!m) return;
+      var url = decodeURIComponent(m[1]);
+      if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) {
+        storage.setItem('msc_settings', JSON.stringify({ mode: 'google', apiUrl: url, whatsapp: (JSON.parse(storage.getItem('msc_settings') || '{}') || {}).whatsapp || 'auto' }));
+      }
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch (e) { /* ignore a bad link */ }
+  })();
+
   function defaults() {
     var cfg = window.APP_CONFIG || {};
     return { mode: cfg.DEFAULT_MODE || 'local', apiUrl: cfg.API_URL || '', whatsapp: 'auto' };
@@ -1411,10 +1433,10 @@ function mailWelcome(client, filings, rules, user) {
 
   function session() {
     if (settings().mode === 'local') return { username: 'admin', role: 'admin', token: '' };
-    try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return null; }
+    try { return JSON.parse(storage.getItem(SESSION_KEY) || 'null'); } catch (e) { return null; }
   }
   function setSession(s) {
-    try { if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); else sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* storage blocked */ }
+    try { if (s) storage.setItem(SESSION_KEY, JSON.stringify(s)); else storage.removeItem(SESSION_KEY); } catch (e) { /* storage blocked */ }
   }
 
   // Local calls run synchronously so a click's permission to open windows (Gmail, WhatsApp) is still valid.
@@ -1433,13 +1455,24 @@ function mailWelcome(client, filings, rules, user) {
     if (st.mode === 'local') return callLocal(action, payload);
     if (!st.apiUrl) throw new Error('Set the Apps Script web-app URL in Settings first.');
     var s = session();
-    var res = await fetch(st.apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: action, token: s ? s.token : '', payload: payload || {} })
-    });
-    var j = await res.json();
-    if (!j.ok) throw new Error(j.error || 'Request failed');
+    var res;
+    try {
+      res = await fetch(st.apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, token: s ? s.token : '', payload: payload || {} })
+      });
+    } catch (e) { throw new Error('Cannot reach Google. Check your internet connection and the web-app URL in Settings.'); }
+    var j;
+    try { j = await res.json(); } catch (e) { throw new Error('The Google script did not answer correctly. Check the web-app URL in Settings and that access is set to "Anyone".'); }
+    if (!j.ok) {
+      if (j.error === 'Not signed in' && action !== 'login' && s && s.token) {
+        setSession(null);
+        if (window.App) { App.user = null; App.render(); }
+        throw new Error('Session expired — please sign in again');
+      }
+      throw new Error(j.error || 'Request failed');
+    }
     return j.data;
   }
 
@@ -2101,11 +2134,12 @@ var Reports = (function () {
     try { sheets = await Xlsx.parse(new Uint8Array(await file.arrayBuffer())); } catch (e) { toast(e.message, true); return; }
     var plan = MSC.planImport(sheets, App.state.clients, App.state.filings, App.today.slice(0, 7));
     if (plan.problem) { toast(plan.problem, true); return; }
+    var skipped = plan.skipped.filter(function (s) { return !(plan.clients.length && /not found/.test(s.reason)); });
     var body = h('div', null,
-      h('p', null, plan.clients.length + ' new client(s) to add (no welcome email or draft will be sent), ' + plan.filingUpdates.length + ' filing update(s), ' +
-        plan.existing + ' client(s) already present, ' + plan.skipped.length + ' row(s) skipped.'),
-      plan.skipped.length ? h('ul', { class: 'hint' }, plan.skipped.slice(0, 8).map(function (s) { return h('li', null, s.sheet + ' row ' + s.row + ': ' + s.reason); })) : null,
-      plan.skipped.length > 8 ? h('p', { class: 'hint' }, '…and ' + (plan.skipped.length - 8) + ' more') : null);
+      h('p', null, plan.clients.length + ' new client(s) to add (no welcome email or draft will be sent), ' + (plan.filingUpdates.length ? plan.filingUpdates.length + ' filing update(s), ' : 'filing edits are applied after the clients are added, ') +
+        plan.existing + ' client(s) already present, ' + skipped.length + ' row(s) skipped.'),
+      skipped.length ? h('ul', { class: 'hint' }, skipped.slice(0, 8).map(function (s) { return h('li', null, s.sheet + ' row ' + s.row + ': ' + s.reason); })) : null,
+      skipped.length > 8 ? h('p', { class: 'hint' }, '…and ' + (skipped.length - 8) + ' more') : null);
     if (!plan.clients.length && !plan.filingUpdates.length) { modal('Import from Excel', body, [{ label: 'Close', onClick: function (c) { c(); } }]); return; }
     modal('Import from Excel', body, [
       { label: 'Cancel', onClick: function (c) { c(); } },
@@ -2116,9 +2150,15 @@ var Reports = (function () {
           var c = plan.clients[i], row = c._row; delete c._row; c.skipWelcome = true;
           try { await API.callApi('saveClient', c); added++; } catch (e) { failed.push('Clients row ' + row + ': ' + e.message); }
         }
-        if (added) await App.reload();
-        for (var j = 0; j < plan.filingUpdates.length; j++) {
-          try { await API.callApi('updateFiling', plan.filingUpdates[j]); updated++; } catch (e) { failed.push('Filing ' + plan.filingUpdates[j].id + ': ' + e.message); }
+        // New clients only get the current year's filings; create other years the file mentions, then apply the edits.
+        await App.reload();
+        var again = MSC.planImport(sheets, App.state.clients, App.state.filings, App.today.slice(0, 7));
+        for (var y = 0; y < again.missingFys.length; y++) {
+          try { await API.callApi('generateYear', { fy: again.missingFys[y] }); } catch (e) { failed.push('Year ' + again.missingFys[y] + ': ' + e.message); }
+        }
+        if (again.missingFys.length) { await App.reload(); again = MSC.planImport(sheets, App.state.clients, App.state.filings, App.today.slice(0, 7)); }
+        for (var j = 0; j < again.filingUpdates.length; j++) {
+          try { await API.callApi('updateFiling', again.filingUpdates[j]); updated++; } catch (e) { failed.push('Filing ' + again.filingUpdates[j].id + ': ' + e.message); }
         }
         await App.reload();
         App.render();
@@ -2224,6 +2264,16 @@ Screens.settings = function (root) {
         try { API.saveSettings({ mode: mode.value, apiUrl: url.value.trim(), whatsapp: wa.value }); } catch (e) { toast(e.message, true); return; }
         toast('Settings saved'); setTimeout(function () { location.reload(); }, 400);
       } }, 'Save settings'))));
+  if (s.mode === 'google' && s.apiUrl && /^https?:/.test(location.protocol)) {
+    var link = location.origin + location.pathname + '#api=' + encodeURIComponent(s.apiUrl);
+    root.append(h('h3', null, 'Set up another device'),
+      h('p', { class: 'hint' }, 'Open this link once on your phone or another computer. It connects that device to the same Google Sheet, then you just sign in.'),
+      h('input', { type: 'text', value: link, readonly: true, onclick: function (e) { e.target.select(); } }),
+      h('div', { class: 'bar' }, h('button', { onclick: function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(link).then(function () { toast('Link copied'); }, function () { toast('Select the link and copy it', true); }); else toast('Select the link and copy it', true);
+      } }, 'Copy link')));
+  }
+  if (s.mode === 'google') root.append(h('p', { class: 'hint' }, 'Google Sheet mode: every open or refresh loads the latest data from your Sheet. To move data that is only in this browser, switch to Local mode, use Reports → Export all clients — Excel, then switch back and use Reports → Import from Excel.'));
   if (API.storageBlocked()) root.append(h('p', { class: 'hint' }, 'Browser storage is blocked here: settings and Local-mode data will not be kept after you close the page.'));
   if (s.mode === 'local') {
     root.append(h('h3', null, 'Backup (Local mode)'),
